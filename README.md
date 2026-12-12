@@ -1,9 +1,58 @@
-# সব পত্রিকা
 
-১. GitHub-এ **public** রিপো বানিয়ে এই ফোল্ডারের সব ফাইল (লুকানো `.github` সহ) আপলোড করুন।
-২. Settings → Pages → Branch `main`, folder `/docs` → Save। সাইটের লিংক পেয়ে যাবেন।
-৩. Actions ট্যাব → "update-news" → Run workflow। লগে দেখবেন কোন ফিড `OK`, কোনটা `FAIL`।
-৪. `feeds.json`-এ ফিডের লিংক ঠিক করুন/যোগ করুন। `f` না থাকলে পত্রিকা শুধু লিংক তালিকায় থাকে।
+# AllIn1News
 
-Netlify/Cloudflare-এ হোস্ট করলে প্রতি ৩০ মিনিটে রি-ডিপ্লয় হয়ে সীমা শেষ হতে পারে। তখন `docs/index.html`-এর `DATA_URL` বদলে
-`https://raw.githubusercontent.com/ইউজার/রিপো/main/docs/data/news.json` দিন।
+A bilingual Bengali and English news aggregator.
+
+## Features
+
+- Bengali and English interface
+- Light and dark themes
+- Search news by headline
+- Category filtering
+- Latest and trending news
+- 24-hour and 7-day filters
+- Newspaper directory
+- Automatic RSS news updates
+- Responsive mobile-friendly design
+
+## Project Structure
+
+```text
+allin1news/
+├── .github/
+│   └── workflows/
+│       └── update-news.yml
+├── docs/
+│   ├── index.html
+│   └── data/
+│       └── news.json
+├── scripts/
+│   └── fetch.mjs
+└── feeds.json
+```
+
+## GitHub Pages Setup
+
+1. Open Settings → Pages.
+2. Select Deploy from a branch.
+3. Select branch `main`.
+4. Select folder `/docs`.
+5. Save.
+
+## Automatic News Updates
+
+GitHub Actions runs the RSS fetcher every 30 minutes.
+
+You can also run it manually:
+
+Actions → Update AllIn1News → Run workflow.
+
+## Adding a Newspaper
+
+Edit `feeds.json` and add a newspaper entry using the existing format.
+
+A newspaper must have a valid RSS feed URL (`f`) to be included in automatic news fetching.
+
+## Important
+
+The interface supports Bengali and English. Original news headlines remain in the language supplied by their publishers.
