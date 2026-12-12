@@ -1,6 +1,1031 @@
-
 {
-  "updated": null,
-  "sources": [],
-  "items": []
+  "updated": "2026-12-12T20:18:56.875Z",
+  "sources": [
+    {
+      "n": "প্রথম আলো",
+      "h": "https://www.prothomalo.com"
+    },
+    {
+      "n": "কালের কণ্ঠ",
+      "h": "https://www.kalerkantho.com"
+    },
+    {
+      "n": "যুগান্তর",
+      "h": "https://www.jugantor.com"
+    },
+    {
+      "n": "জাগোনিউজ২৪",
+      "h": "https://www.jagonews24.com"
+    },
+    {
+      "n": "বাংলা ট্রিবিউন",
+      "h": "https://www.banglatribune.com"
+    },
+    {
+      "n": "The Daily Star",
+      "h": "https://www.thedailystar.net"
+    },
+    {
+      "n": "Dhaka Tribune",
+      "h": "https://www.dhakatribune.com"
+    },
+    {
+      "n": "The Business Standard",
+      "h": "https://www.tbsnews.net"
+    },
+    {
+      "n": "সমকাল",
+      "h": "https://samakal.com"
+    },
+    {
+      "n": "ইত্তেফাক",
+      "h": "https://www.ittefaq.com.bd"
+    },
+    {
+      "n": "বাংলাদেশ প্রতিদিন",
+      "h": "https://www.bd-pratidin.com"
+    },
+    {
+      "n": "নয়া দিগন্ত",
+      "h": "https://www.dailynayadiganta.com"
+    },
+    {
+      "n": "মানবজমিন",
+      "h": "https://mzamin.com"
+    },
+    {
+      "n": "আমাদের সময়",
+      "h": "https://www.dainikamadershomoy.com"
+    },
+    {
+      "n": "ইনকিলাব",
+      "h": "https://dailyinqilab.com"
+    },
+    {
+      "n": "বিডিনিউজ২৪",
+      "h": "https://bangla.bdnews24.com"
+    },
+    {
+      "n": "ঢাকা পোস্ট",
+      "h": "https://www.dhakapost.com"
+    },
+    {
+      "n": "রাইজিংবিডি",
+      "h": "https://www.risingbd.com"
+    },
+    {
+      "n": "কালবেলা",
+      "h": "https://www.kalbela.com"
+    },
+    {
+      "n": "New Age",
+      "h": "https://www.newagebd.net"
+    }
+  ],
+  "items": [
+    {
+      "t": "শাহ আমানত বিমানবন্দরে দুই যাত্রীর কাছ থেকে ৭৪ লাখ টাকার সোনা আটক",
+      "l": "https://www.jagonews24.com/national/news/1189677",
+      "s": "জাগোনিউজ২৪",
+      "c": "national",
+      "d": 1797105919000,
+      "k": 0
+    },
+    {
+      "t": "City, Chelsea produce thrilling 3-3 draw",
+      "l": "https://www.thedailystar.net/sports/football/news/city-chelsea-produce-thrilling-3-3-draw-4359351",
+      "s": "The Daily Star",
+      "c": "sports",
+      "d": 1797105478000,
+      "k": 1
+    },
+    {
+      "t": "মোহাম্মদপুরে আসিফ মাহমুদের গাড়ি লক্ষ্য করে পেট্রোলবোমা নিক্ষেপ, গ্রেপ্তার ১",
+      "l": "https://www.prothomalo.com/bangladesh/capital/wob3zo7olz",
+      "s": "প্রথম আলো",
+      "c": "national",
+      "d": 1797105471000,
+      "k": 2
+    },
+    {
+      "t": "সাবেক জেলা জজ মফিজুরকে জেলগেটে জিজ্ঞাসাবাদের নির্দেশ",
+      "l": "https://www.jagonews24.com/law-courts/news/1189676",
+      "s": "জাগোনিউজ২৪",
+      "c": "national",
+      "d": 1797105410000,
+      "k": 3
+    },
+    {
+      "t": "Barcelona hit Malaga for six",
+      "l": "https://www.thedailystar.net/sports/football/news/barcelona-hit-malaga-six-4359291",
+      "s": "The Daily Star",
+      "c": "sports",
+      "d": 1797104504000,
+      "k": 4
+    },
+    {
+      "t": "বাংলাদেশ ব্যাটিংয়ে নামার আগেই পরিত্যক্ত দ্বিতীয় টি-টোয়েন্টি",
+      "l": "https://www.jagonews24.com/sports/cricket/1189675",
+      "s": "জাগোনিউজ২৪",
+      "c": "sports",
+      "d": 1797104063000,
+      "k": 5
+    },
+    {
+      "t": "দুর্দান্ত শুরু করেও বেধরক পিটুনি খাওয়া বাংলাদেশকে বাঁচাল বৃষ্টি",
+      "l": "https://www.prothomalo.com/sports/cricket/yzv5o3aygr",
+      "s": "প্রথম আলো",
+      "c": "sports",
+      "d": 1797103962000,
+      "k": 6
+    },
+    {
+      "t": "বাঁশখালীতে বাড়ি ফেরার পথে ব্যবসায়ীকে গুলি করে পালালো দুর্বৃত্তরা",
+      "l": "https://www.jagonews24.com/national/news/1189674",
+      "s": "জাগোনিউজ২৪",
+      "c": "national",
+      "d": 1797103809000,
+      "k": 7
+    },
+    {
+      "t": "সাজা কম খেটেই হয়েছিলেন সংসদ সদস্য, সেই অভিযোগে আবার আলোচনায় নিজাম হাজারী",
+      "l": "https://www.prothomalo.com/bangladesh/0eyd5uq1xv",
+      "s": "প্রথম আলো",
+      "c": "national",
+      "d": 1797103667000,
+      "k": 8
+    },
+    {
+      "t": "মানিকগঞ্জে তিনটি স্থানে বিস্ফোরণ, আহত ৫",
+      "l": "https://www.prothomalo.com/bangladesh/district/4307dnj3ms",
+      "s": "প্রথম আলো",
+      "c": "national",
+      "d": 1797102830000,
+      "k": 9
+    },
+    {
+      "t": "পোশাক শ্রমিকদের মজুরি অন্তত ২ হাজার বাড়ছে",
+      "l": "https://www.prothomalo.com/business/industry/poshaak-shrmikder-mjuri-antt-2-haajaar-baarrche",
+      "s": "প্রথম আলো",
+      "c": "business",
+      "d": 1797102594000,
+      "k": 10
+    },
+    {
+      "t": "দেশ রক্ষায় তরুণরা প্রহরীর মতো জেগে থাকবেন, প্রত্যাশা আইনমন্ত্রীর",
+      "l": "https://www.jagonews24.com/law-courts/news/1189673",
+      "s": "জাগোনিউজ২৪",
+      "c": "national",
+      "d": 1797102384000,
+      "k": 11
+    },
+    {
+      "t": "সৌদি আরবের প্রাচীন হ্রদের তলদেশে রহস্যময় বিষাক্ত অস্ত্র",
+      "l": "https://www.prothomalo.com/world/middle-east/zuzfvgqazg",
+      "s": "প্রথম আলো",
+      "c": "world",
+      "d": 1797101867000,
+      "k": 12
+    },
+    {
+      "t": "শেখ হাসিনার পোস্টারসহ আটক দুই শিক্ষার্থী সাময়িক বহিষ্কার, সন্ত্রাসবিরোধী আইনে মামলা",
+      "l": "https://www.prothomalo.com/bangladesh/crime/ih2h45h44t",
+      "s": "প্রথম আলো",
+      "c": "national",
+      "d": 1797101761000,
+      "k": 13
+    },
+    {
+      "t": "কার্যক্রম নিষিদ্ধ আওয়ামী লীগের সদস্য উত্তরায় গ্রেফতার",
+      "l": "https://www.jagonews24.com/national/news/1189672",
+      "s": "জাগোনিউজ২৪",
+      "c": "national",
+      "d": 1797101349000,
+      "k": 14
+    },
+    {
+      "t": "আল-কোরআন অ্যাকাডেমি লন্ডনের ১৫ বছর পূর্তি উদযাপিত",
+      "l": "https://www.jagonews24.com/religion/news/1189671",
+      "s": "জাগোনিউজ২৪",
+      "c": "national",
+      "d": 1797100914000,
+      "k": 15
+    },
+    {
+      "t": "ফরিদপুরের ঘটনাকে ‘মর্মান্তিক ও রহস্যময়’ বললেন স্থানীয় এমপি",
+      "l": "https://www.prothomalo.com/bangladesh/district/9yi77fvfe8",
+      "s": "প্রথম আলো",
+      "c": "national",
+      "d": 1797100676000,
+      "k": 16
+    },
+    {
+      "t": "কার্যক্রম নিষিদ্ধ যুবলীগের কেন্দ্রীয় নেতা গ্রেফতার",
+      "l": "https://www.jagonews24.com/national/news/1189670",
+      "s": "জাগোনিউজ২৪",
+      "c": "national",
+      "d": 1797100504000,
+      "k": 17
+    },
+    {
+      "t": "চাপের মুখে ফেরেইরার ঝড়ো সেঞ্চুরি, বাংলাদেশের সামনে বড় লক্ষ্য",
+      "l": "https://www.jagonews24.com/sports/cricket/1189669",
+      "s": "জাগোনিউজ২৪",
+      "c": "sports",
+      "d": 1797100186000,
+      "k": 18
+    },
+    {
+      "t": "বাগেরহাটে দুই মেয়েকে ঘুমের ওষুধ খাইয়ে মায়ের বিষপান",
+      "l": "https://www.jagonews24.com/country/news/1189668",
+      "s": "জাগোনিউজ২৪",
+      "c": "national",
+      "d": 1797099226000,
+      "k": 19
+    },
+    {
+      "t": "‘অচেনা নম্বর থেকে কল এলেই বুক ধড়ফড় করে, মনে হয় এই বুঝি খবর এল’",
+      "l": "https://www.prothomalo.com/bangladesh/district/ue1ou1tuh1",
+      "s": "প্রথম আলো",
+      "c": "national",
+      "d": 1797098839000,
+      "k": 20
+    },
+    {
+      "t": "রাজধানীর পাঁচ এলাকায় রাতে ককটেল বিস্ফোরণ",
+      "l": "https://www.prothomalo.com/bangladesh/crime/3ie0rk3hc7",
+      "s": "প্রথম আলো",
+      "c": "national",
+      "d": 1797098473000,
+      "k": 21
+    },
+    {
+      "t": "বাসচাপায় যুবক নিহত, গোপালগঞ্জে ঢাকা-খুলনা মহাসড়ক অবরোধ",
+      "l": "https://www.jagonews24.com/country/news/1189667",
+      "s": "জাগোনিউজ২৪",
+      "c": "national",
+      "d": 1797098074000,
+      "k": 22
+    },
+    {
+      "t": "আরেকটি বৈঠক করে চলতি মাসেই সংবিধান সংশোধনের প্রতিবেদন চূড়ান্ত হবে",
+      "l": "https://www.prothomalo.com/politics/o2xwzqm1ve",
+      "s": "প্রথম আলো",
+      "c": "politics",
+      "d": 1797098072000,
+      "k": 23
+    },
+    {
+      "t": "শেখ হাসিনা ও আওয়ামী লীগ ছাড়া কেউ দিল্লির কাছে মাথা নত করে না: রিজভী",
+      "l": "https://www.prothomalo.com/politics/vai98f446h",
+      "s": "প্রথম আলো",
+      "c": "politics",
+      "d": 1797096842000,
+      "k": 24
+    },
+    {
+      "t": "সঞ্চয়পত্রের অনলাইন সার্ভার কাল চালু হতে পারে, গ্রাহকের ভোগান্তি কমবে কি",
+      "l": "https://www.prothomalo.com/business/economics/6zynkux1st",
+      "s": "প্রথম আলো",
+      "c": "business",
+      "d": 1797096540000,
+      "k": 25
+    },
+    {
+      "t": "হত্যার বদলে হত্যা, আগুনের বদলে আগুন দেওয়ার হুমকি দিলেন পটুয়াখালীর যুবদল নেতা",
+      "l": "https://www.prothomalo.com/bangladesh/district/84809zxfvo",
+      "s": "প্রথম আলো",
+      "c": "national",
+      "d": 1797096325000,
+      "k": 26
+    },
+    {
+      "t": "সৃজনশীল খাতে ৫ লাখ কর্মসংস্থান সৃষ্টির লক্ষ্য সরকারের: প্রধানমন্ত্রী",
+      "l": "https://www.prothomalo.com/bangladesh/el4ureqr5f",
+      "s": "প্রথম আলো",
+      "c": "national",
+      "d": 1797096238000,
+      "k": 27
+    },
+    {
+      "t": "বাংলাদেশের স্বার্থ সংরক্ষণে দক্ষতা বৃদ্ধির ওপর গুরুত্বারোপ",
+      "l": "https://www.jagonews24.com/economy/news/1189666",
+      "s": "জাগোনিউজ২৪",
+      "c": "business",
+      "d": 1797096086000,
+      "k": 28
+    },
+    {
+      "t": "মানুষ মনে করে মেহেরপুরের প্রশাসন চালায় কিশোর গ্যাং: বিএনপি নেতা মাসুদ অরুন",
+      "l": "https://www.prothomalo.com/bangladesh/district/ox14z2zppq",
+      "s": "প্রথম আলো",
+      "c": "national",
+      "d": 1797095841000,
+      "k": 29
+    },
+    {
+      "t": "দক্ষিণ এশিয়ায় শান্তি চাইলে পদ্মায় ন্যায্য হিস্যা নিশ্চিত করুন: ভারতের উদ্দেশে নাহিদ",
+      "l": "https://www.prothomalo.com/video/bangladesh/y5pyxfwhkv",
+      "s": "প্রথম আলো",
+      "c": "national",
+      "d": 1797095820000,
+      "k": 30
+    },
+    {
+      "t": "মানিকগঞ্জে ব্যস্ত সড়কে পরপর দুই ককটেল বিস্ফোরণ, আহত ৩",
+      "l": "https://www.jagonews24.com/country/news/1189665",
+      "s": "জাগোনিউজ২৪",
+      "c": "national",
+      "d": 1797095454000,
+      "k": 31
+    },
+    {
+      "t": "ঢাবির বিজ্ঞান ইউনিটের ভর্তি পরীক্ষা সম্পন্ন, প্রতি আসনের বিপরীতে পরীক্ষার্থী প্রায় ৫৩ জন",
+      "l": "https://www.prothomalo.com/bangladesh/capital/niy0jejgzw",
+      "s": "প্রথম আলো",
+      "c": "national",
+      "d": 1797095426000,
+      "k": 32
+    },
+    {
+      "t": "যশোরে বিতরণের আগেই নতুন শিক্ষাবর্ষের পাঠ্যবই কেজি দরে বিক্রি",
+      "l": "https://www.prothomalo.com/bangladesh/district/8wnnjiv9rk",
+      "s": "প্রথম আলো",
+      "c": "national",
+      "d": 1797095238000,
+      "k": 33
+    },
+    {
+      "t": "পোশাক শ্রমিকদের সর্বনিম্ন মজুরি ১৭ হাজার, সর্বোচ্চ ২১ হাজার ৫০০",
+      "l": "https://www.jagonews24.com/national/news/1189664",
+      "s": "জাগোনিউজ২৪",
+      "c": "national",
+      "d": 1797094709000,
+      "k": 10
+    },
+    {
+      "t": "বাংলাদেশের আকাশসীমায় অজ্ঞাত উড়ন্ত বস্তু ভূপাতিত করেছে বিমানবাহিনী: আইএসপিআর",
+      "l": "https://www.prothomalo.com/video/bangladesh/vzparj52hr",
+      "s": "প্রথম আলো",
+      "c": "national",
+      "d": 1797094706000,
+      "k": 34
+    },
+    {
+      "t": "সড়ক দুর্ঘটনায় হতাহতের পরিবারের মধ্যে সাড়ে ৮ কোটি টাকার চেক বিতরণ",
+      "l": "https://www.prothomalo.com/bangladesh/capital/pf0xoto7nf",
+      "s": "প্রথম আলো",
+      "c": "national",
+      "d": 1797094150000,
+      "k": 35
+    },
+    {
+      "t": "বিশ্ব রেকর্ড গড়লেন মোস্তাফিজ",
+      "l": "https://www.prothomalo.com/sports/cricket/p3ec2xgtiu",
+      "s": "প্রথম আলো",
+      "c": "sports",
+      "d": 1797094115000,
+      "k": 36
+    },
+    {
+      "t": "ঢাকা এয়ারলাইন ক্লাবের সভাপতি মহিজুর, সাধারণ সম্পাদক সোহেল",
+      "l": "https://www.prothomalo.com/bangladesh/capital/widq4zcg91",
+      "s": "প্রথম আলো",
+      "c": "national",
+      "d": 1797094062000,
+      "k": 37
+    },
+    {
+      "t": "বাড়ি ফিরছিলেন ব্যবসায়ী, রাতের আঁধারে পেছন থেকে পরপর দুটি গুলি",
+      "l": "https://www.prothomalo.com/bangladesh/district/ji47vjd4d1",
+      "s": "প্রথম আলো",
+      "c": "national",
+      "d": 1797093877000,
+      "k": 38
+    },
+    {
+      "t": "শাহবাগের ইচ্ছা পূরণে কাদের মোল্লাকে ফাঁসি দেওয়া হয়েছিল: শফিকুর রহমান",
+      "l": "https://www.prothomalo.com/politics/ky5nzfdpkk",
+      "s": "প্রথম আলো",
+      "c": "politics",
+      "d": 1797093746000,
+      "k": 39
+    },
+    {
+      "t": "মানবাধিকার বিষয়ক পৃথক মন্ত্রণালয় প্রতিষ্ঠার দাবি",
+      "l": "https://www.jagonews24.com/national/news/1189663",
+      "s": "জাগোনিউজ২৪",
+      "c": "national",
+      "d": 1797093663000,
+      "k": 40
+    },
+    {
+      "t": "তৃতীয় টার্মিনালে যাত্রী ব্যবস্থাপনা সক্ষমতা বাড়ছে তিন গুণ, আরও থাকছে যেসব সুবিধা",
+      "l": "https://www.prothomalo.com/bangladesh/capital/865xyw24ik",
+      "s": "প্রথম আলো",
+      "c": "national",
+      "d": 1797093100000,
+      "k": 41
+    },
+    {
+      "t": "বর্তমান সরকারের সঙ্গে কোনো জাতীয় ঐক্য সম্ভব নয়: নাহিদ ইসলাম",
+      "l": "https://www.jagonews24.com/politics/news/1189662",
+      "s": "জাগোনিউজ২৪",
+      "c": "politics",
+      "d": 1797092892000,
+      "k": 42
+    },
+    {
+      "t": "ফরিদপুরের ‘৫ স্থানে’ বোমাসদৃশ বস্তুর বিস্ফোরণ, শিশু নিহত: হেলিকপ্টার দেখার দাবি এলাকাবাসীর",
+      "l": "https://www.prothomalo.com/video/bangladesh/d4j2db8pe5",
+      "s": "প্রথম আলো",
+      "c": "national",
+      "d": 1797092795000,
+      "k": 43
+    },
+    {
+      "t": "ফরিদপুরের ‘৫ স্থানে’ বোমাসদৃশ বস্তুর বিস্ফোরণ, শিশু নিহত: হেলিকপ্টার দেখার দাবি এলাকাবাসীর",
+      "l": "https://www.prothomalo.com/video/bangladesh/zn3dspir0y",
+      "s": "প্রথম আলো",
+      "c": "national",
+      "d": 1797092602000,
+      "k": 43
+    },
+    {
+      "t": "PM inaugurates National Cultural Festival 2026-27",
+      "l": "https://www.thedailystar.net/culture/entertainment/news/pm-inaugurates-national-cultural-festival-2026-27-4359126",
+      "s": "The Daily Star",
+      "c": "entertainment",
+      "d": 1797092097000,
+      "k": 44
+    },
+    {
+      "t": "সিনেমা ছেড়ে এবার নির্বাচনের মাঠে বাপ্পি চৌধুরী",
+      "l": "https://www.jagonews24.com/entertainment/news/1189661",
+      "s": "জাগোনিউজ২৪",
+      "c": "entertainment",
+      "d": 1797091327000,
+      "k": 45
+    },
+    {
+      "t": "পোশাকশ্রমিকের মজুরি ২ হাজার টাকার কম বাড়তে পারবে না, হিসাব হবে যেভাবে",
+      "l": "https://www.prothomalo.com/business/industry/uap27hott6",
+      "s": "প্রথম আলো",
+      "c": "business",
+      "d": 1797091296000,
+      "k": 46
+    },
+    {
+      "t": "টস জিতে ফিল্ডিংয়ে বাংলাদেশ, একাদশে এক পরিবর্তন",
+      "l": "https://www.jagonews24.com/sports/cricket/1189660",
+      "s": "জাগোনিউজ২৪",
+      "c": "sports",
+      "d": 1797090795000,
+      "k": 47
+    },
+    {
+      "t": "বিএনপির ভাইস চেয়ারম্যান রাবেয়া চৌধুরীর মৃত্যুতে প্রধানমন্ত্রীর শোক",
+      "l": "https://www.jagonews24.com/national/news/1189659",
+      "s": "জাগোনিউজ২৪",
+      "c": "national",
+      "d": 1797090711000,
+      "k": 48
+    },
+    {
+      "t": "ইতালির মানুষ, বাংলাদেশের মুক্তিযোদ্ধা ফাদার মারিনো রিগনের সাক্ষাৎকার",
+      "l": "https://www.prothomalo.com/onnoalo/interview/s6c3j1kh0t",
+      "s": "প্রথম আলো",
+      "c": "national",
+      "d": 1797090494000,
+      "k": 49
+    },
+    {
+      "t": "শিক্ষক নিয়োগ দেবে জগন্নাথ বিশ্ববিদ্যালয়",
+      "l": "https://www.jagonews24.com/jago-jobs/news/1189658",
+      "s": "জাগোনিউজ২৪",
+      "c": "national",
+      "d": 1797090373000,
+      "k": 50
+    },
+    {
+      "t": "বাবার সঙ্গে কোচিংয়ে যাওয়ার পথে বাসের ধাক্কায় ছিটকে পড়ে মাইলস্টোনের শিক্ষার্থীর মৃত্যু",
+      "l": "https://www.prothomalo.com/bangladesh/capital/hrz8nnz5ya",
+      "s": "প্রথম আলো",
+      "c": "national",
+      "d": 1797090313000,
+      "k": 51
+    },
+    {
+      "t": "টাঙ্গাইলে আজহারীর মাহফিলে মুসল্লিদের ঢল",
+      "l": "https://www.jagonews24.com/country/news/1189657",
+      "s": "জাগোনিউজ২৪",
+      "c": "national",
+      "d": 1797090263000,
+      "k": 52
+    },
+    {
+      "t": "জিডিপিতে সিএমএসএমই খাতের অবদান ৬০ শতাংশে নিতে চায় সরকার",
+      "l": "https://www.jagonews24.com/economy/news/1189656",
+      "s": "জাগোনিউজ২৪",
+      "c": "business",
+      "d": 1797090228000,
+      "k": 53
+    },
+    {
+      "t": "ঘরের নগদ অর্থের ভিডিও পোস্ট করতেই সর্বনাশ",
+      "l": "https://www.jagonews24.com/international/news/1189655",
+      "s": "জাগোনিউজ২৪",
+      "c": "world",
+      "d": 1797090171000,
+      "k": 54
+    },
+    {
+      "t": "Rain reigns in Benoni after Ferreira blitz",
+      "l": "https://www.thedailystar.net/sports/cricket/news/bangladesh-opt-bowl-make-one-change-4359116",
+      "s": "The Daily Star",
+      "c": "sports",
+      "d": 1797090094000,
+      "k": 55
+    },
+    {
+      "t": "চেলসি-ম্যানসিটির হাইভোল্টেজ লড়াই, কে এগিয়ে?",
+      "l": "https://www.jagonews24.com/sports/football/1189654",
+      "s": "জাগোনিউজ২৪",
+      "c": "sports",
+      "d": 1797089606000,
+      "k": 56
+    },
+    {
+      "t": "গোপালগঞ্জে জিম্মি করে ‘জয় বাংলা’ স্লোগান আদায়ের অভিযোগ",
+      "l": "https://www.jagonews24.com/politics/news/1189653",
+      "s": "জাগোনিউজ২৪",
+      "c": "politics",
+      "d": 1797089562000,
+      "k": 57
+    },
+    {
+      "t": "বৃষ্টিতে পরিত্যক্ত ম্যাচ, দক্ষিণ আফ্রিকা সিরিজে প্রথমবার হার এড়াল বাংলাদেশ",
+      "l": "https://www.prothomalo.com/sports/cricket/hkartt7stv",
+      "s": "প্রথম আলো",
+      "c": "sports",
+      "d": 1797089312000,
+      "k": 58
+    },
+    {
+      "t": "শিল্পীরা কাজ পান না, সংকট নিয়ে যা বললেন বেবী নাজনীন",
+      "l": "https://www.jagonews24.com/entertainment/news/1189652",
+      "s": "জাগোনিউজ২৪",
+      "c": "entertainment",
+      "d": 1797089060000,
+      "k": 59
+    },
+    {
+      "t": "উপবৃত্তি পাবে শতভাগ ছাত্রী, ছাত্রদের ন্যূনতম ৪০ শতাংশ",
+      "l": "https://www.jagonews24.com/education/news/1189651",
+      "s": "জাগোনিউজ২৪",
+      "c": "national",
+      "d": 1797088913000,
+      "k": 60
+    },
+    {
+      "t": "কমছে জন্মহার, বাড়ছে প্রবীণ; শেষ ভরসা পরিবার ও ভাতা",
+      "l": "https://www.jagonews24.com/national/news/1189650",
+      "s": "জাগোনিউজ২৪",
+      "c": "national",
+      "d": 1797088911000,
+      "k": 61
+    },
+    {
+      "t": "গাজায় ইসরায়েলি হামলায় অন্তঃসত্ত্বা নারী ও তার স্বামী নিহত",
+      "l": "https://www.jagonews24.com/international/news/1189649",
+      "s": "জাগোনিউজ২৪",
+      "c": "world",
+      "d": 1797088872000,
+      "k": 62
+    },
+    {
+      "t": "পুলিশ সুপারের কার্যালয়ের নিয়োগ বিজ্ঞপ্তি, আবেদন ফি ১১২ টাকা",
+      "l": "https://www.jagonews24.com/jago-jobs/news/1189648",
+      "s": "জাগোনিউজ২৪",
+      "c": "national",
+      "d": 1797088302000,
+      "k": 63
+    },
+    {
+      "t": "কেন মুসলিম নন দিয়া মির্জা? নিজেই জানালেন অভিনেত্রী",
+      "l": "https://www.jagonews24.com/entertainment/bollywood/1189647",
+      "s": "জাগোনিউজ২৪",
+      "c": "entertainment",
+      "d": 1797088094000,
+      "k": 64
+    },
+    {
+      "t": "CWAB protests BCB director's claims about players hiding injuries",
+      "l": "https://www.thedailystar.net/sports/cricket/news/cwab-protests-bcb-directors-claims-about-players-hiding-injuries-4359096",
+      "s": "The Daily Star",
+      "c": "sports",
+      "d": 1797086917000,
+      "k": 65
+    },
+    {
+      "t": "বিদেশি কর্মী নিয়োগ নিয়ে বড় দুঃসংবাদ দিলো যুক্তরাষ্ট্র",
+      "l": "https://www.jagonews24.com/international/news/1189646",
+      "s": "জাগোনিউজ২৪",
+      "c": "world",
+      "d": 1797086811000,
+      "k": 66
+    },
+    {
+      "t": "Bangladesh U-19 fall short in Women’s Asia Cup opener",
+      "l": "https://www.thedailystar.net/sports/cricket/news/bangladesh-u-19-fall-short-womens-asia-cup-opener-4359091",
+      "s": "The Daily Star",
+      "c": "sports",
+      "d": 1797086688000,
+      "k": 67
+    },
+    {
+      "t": "খুবি উপকেন্দ্রে ঢাবির ভর্তি পরীক্ষা, উপস্থিতি ৯৯ শতাংশ",
+      "l": "https://www.jagonews24.com/campus/news/1189645",
+      "s": "জাগোনিউজ২৪",
+      "c": "national",
+      "d": 1797086456000,
+      "k": 68
+    },
+    {
+      "t": "ফ্যাসিস্ট স্বৈরাচাররা কখনই মাতৃভূমিতে ফিরতে পারেনি",
+      "l": "https://www.jagonews24.com/country/news/1189644",
+      "s": "জাগোনিউজ২৪",
+      "c": "national",
+      "d": 1797086408000,
+      "k": 69
+    },
+    {
+      "t": "প্রধানমন্ত্রী চট্টগ্রাম যাচ্ছেন কাল, যোগ দেবেন রাষ্ট্রপতি কুচকাওয়াজে",
+      "l": "https://www.jagonews24.com/national/news/1189643",
+      "s": "জাগোনিউজ২৪",
+      "c": "national",
+      "d": 1797086349000,
+      "k": 70
+    },
+    {
+      "t": "Shubman Gill prefers Ishan Kishan over Shreyas Iyer",
+      "l": "https://www.thedailystar.net/sports/cricket/news/shubman-gill-prefers-ishan-kishan-over-shreyas-iyer-4359086",
+      "s": "The Daily Star",
+      "c": "sports",
+      "d": 1797086273000,
+      "k": 71
+    },
+    {
+      "t": "সরকারি চাকরির সুযোগ, এসএসসি পাসেই আবেদন",
+      "l": "https://www.jagonews24.com/jago-jobs/news/1189641",
+      "s": "জাগোনিউজ২৪",
+      "c": "national",
+      "d": 1797086214000,
+      "k": 72
+    },
+    {
+      "t": "ইসরায়েলের সঙ্গে সম্পর্ক স্বাভাবিক করার শর্ত নিয়ে যা বলছে সৌদি আরব",
+      "l": "https://www.jagonews24.com/international/news/1189640",
+      "s": "জাগোনিউজ২৪",
+      "c": "world",
+      "d": 1797086169000,
+      "k": 73
+    },
+    {
+      "t": "দুই ব্রাজিলিয়ানের নৈপুণ্যে কিংসের জয়, আরামবাগের জালে ফর্টিসের ৬ গোল",
+      "l": "https://www.jagonews24.com/sports/football/1189639",
+      "s": "জাগোনিউজ২৪",
+      "c": "sports",
+      "d": 1797086155000,
+      "k": 74
+    },
+    {
+      "t": "দেশে টিকা উৎপাদন হলে সরকার তা কিনবে: স্বাস্থ্য প্রতিমন্ত্রী",
+      "l": "https://www.jagonews24.com/health/news/1189638",
+      "s": "জাগোনিউজ২৪",
+      "c": "national",
+      "d": 1797086113000,
+      "k": 75
+    },
+    {
+      "t": "ফিফার মিনি ফুটবল বিশ্বকাপের আদলে টুর্নামেন্ট আয়োজন করতে চায় বাফুফে",
+      "l": "https://www.jagonews24.com/sports/football/1189637",
+      "s": "জাগোনিউজ২৪",
+      "c": "sports",
+      "d": 1797086005000,
+      "k": 76
+    },
+    {
+      "t": "চলতি মাসেই জাতীয় গ্রিডে যুক্ত হচ্ছে রূপপুরের আরও ৫০০ মেগাওয়াট বিদ্যুৎ",
+      "l": "https://www.jagonews24.com/country/news/1189636",
+      "s": "জাগোনিউজ২৪",
+      "c": "national",
+      "d": 1797085890000,
+      "k": 77
+    },
+    {
+      "t": "রোববার ঢাকায় আসছেন মালদ্বীপের প্রেসিডেন্ট মোহাম্মদ মুইজ্জু",
+      "l": "https://www.jagonews24.com/national/news/1189635",
+      "s": "জাগোনিউজ২৪",
+      "c": "national",
+      "d": 1797085703000,
+      "k": 78
+    },
+    {
+      "t": "দেশব্যাপী জাতীয় সাংস্কৃতিক উৎসবের উদ্বোধন করলেন প্রধানমন্ত্রী",
+      "l": "https://www.jagonews24.com/national/news/1189634",
+      "s": "জাগোনিউজ২৪",
+      "c": "national",
+      "d": 1797085457000,
+      "k": 79
+    },
+    {
+      "t": "নানা প্রলোভনে দালাল চক্রের ফাঁদে পড়ছে কৃষক, বিক্রি হচ্ছে জমির প্রাণ",
+      "l": "https://www.jagonews24.com/country/news/1189633",
+      "s": "জাগোনিউজ২৪",
+      "c": "national",
+      "d": 1797085010000,
+      "k": 80
+    },
+    {
+      "t": "ভর্তি পরীক্ষা শেষে শিশুদের মুখে হাসি ফোটালো এবিজি ফাউন্ডেশন",
+      "l": "https://www.jagonews24.com/education/news/1189632",
+      "s": "জাগোনিউজ২৪",
+      "c": "national",
+      "d": 1797084607000,
+      "k": 81
+    },
+    {
+      "t": "Robinho, Jesus combine to keep Kings on Police's heels",
+      "l": "https://www.thedailystar.net/sports/football/news/robinho-jesus-combine-keep-kings-polices-heels-4359071",
+      "s": "The Daily Star",
+      "c": "sports",
+      "d": 1797084581000,
+      "k": 82
+    },
+    {
+      "t": "আবারও আইনি বিপাকে নোরা",
+      "l": "https://www.jagonews24.com/entertainment/bollywood/1189631",
+      "s": "জাগোনিউজ২৪",
+      "c": "entertainment",
+      "d": 1797084399000,
+      "k": 83
+    },
+    {
+      "t": "দেশে আসার পথ অনেক, কিন্তু বের হওয়ার কোনো পথ নেই",
+      "l": "https://www.jagonews24.com/country/news/1189630",
+      "s": "জাগোনিউজ২৪",
+      "c": "national",
+      "d": 1797084139000,
+      "k": 84
+    },
+    {
+      "t": "সৃজনশীল খাতে ৫ লাখ কর্মসংস্থান সৃষ্টির লক্ষ্য সরকারের: প্রধানমন্ত্রী",
+      "l": "https://www.jagonews24.com/national/news/1189629",
+      "s": "জাগোনিউজ২৪",
+      "c": "national",
+      "d": 1797084022000,
+      "k": 27
+    },
+    {
+      "t": "ফরিদপুরের পাঁচটি স্থানে বিকট শব্দের পর ধাতব বস্তুর আঘাত; শিশু নিহত, নারী আহত",
+      "l": "https://www.prothomalo.com/bangladesh/district/hf9s7qs87u",
+      "s": "প্রথম আলো",
+      "c": "national",
+      "d": 1797083744000,
+      "k": 85
+    },
+    {
+      "t": "ব্রহ্মপুত্র তীরে বাউলদের মিলনমেলা, ভাব তরঙ্গে উকিল মুন্সীর গান",
+      "l": "https://www.jagonews24.com/country/news/1189628",
+      "s": "জাগোনিউজ২৪",
+      "c": "national",
+      "d": 1797083480000,
+      "k": 86
+    },
+    {
+      "t": "৫ স্থানে একই ধরনের বিস্ফোরণের চিহ্ন, কালো হেলিকপ্টার নিয়ে বাড়ছে রহস্য",
+      "l": "https://www.jagonews24.com/country/news/1189627",
+      "s": "জাগোনিউজ২৪",
+      "c": "national",
+      "d": 1797083468000,
+      "k": 87
+    },
+    {
+      "t": "বিসিপিএসের নিয়োগ বিজ্ঞপ্তি, এসএসসি পাসেই আবেদন",
+      "l": "https://www.jagonews24.com/jago-jobs/news/1189626",
+      "s": "জাগোনিউজ২৪",
+      "c": "national",
+      "d": 1797083207000,
+      "k": 88
+    },
+    {
+      "t": "‘মবের’ শিকার মমতা, গাড়িতে হামলার অভিযোগ",
+      "l": "https://www.jagonews24.com/international/news/1189625",
+      "s": "জাগোনিউজ২৪",
+      "c": "world",
+      "d": 1797083133000,
+      "k": 89
+    },
+    {
+      "t": "সুন্দরবনে বিষ দিয়ে মাছ শিকারিরা মানবতার শত্রু",
+      "l": "https://www.jagonews24.com/country/news/1189624",
+      "s": "জাগোনিউজ২৪",
+      "c": "national",
+      "d": 1797082996000,
+      "k": 90
+    },
+    {
+      "t": "শাহ আমানতে দুই ফ্লাইটের যাত্রীর কাছে মিললো ৭৩ লাখ টাকার সোনা",
+      "l": "https://www.jagonews24.com/national/news/1189623",
+      "s": "জাগোনিউজ২৪",
+      "c": "national",
+      "d": 1797082886000,
+      "k": 0
+    },
+    {
+      "t": "রাষ্ট্রের অখণ্ডতা, নাগরিকের সমান অধিকার এবং শান্তির অনিবার্য পথ",
+      "l": "https://www.jagonews24.com/probash/news/1189622",
+      "s": "জাগোনিউজ২৪",
+      "c": "national",
+      "d": 1797082304000,
+      "k": 91
+    },
+    {
+      "t": "ভেনেজুয়েলার তেল দখল করে বিক্রি, নগদ অর্থ পাঠাল যুক্তরাষ্ট্র",
+      "l": "https://www.jagonews24.com/international/news/1189621",
+      "s": "জাগোনিউজ২৪",
+      "c": "world",
+      "d": 1797081872000,
+      "k": 92
+    },
+    {
+      "t": "স্টেডিয়ামে মাদকের আখড়া, কঠোর ব্যবস্থা নেওয়ার নির্দেশ প্রতিমন্ত্রীর",
+      "l": "https://www.jagonews24.com/sports/news/1189620",
+      "s": "জাগোনিউজ২৪",
+      "c": "sports",
+      "d": 1797081800000,
+      "k": 93
+    },
+    {
+      "t": "বগুড়ায় বার্ষিক বিচার বিভাগীয় সম্মেলন অনুষ্ঠিত",
+      "l": "https://www.jagonews24.com/country/news/1189619",
+      "s": "জাগোনিউজ২৪",
+      "c": "national",
+      "d": 1797081675000,
+      "k": 94
+    },
+    {
+      "t": "নোবেল সপ্তাহে এআইয়ের প্রশ্ন: প্রযুক্তির ভবিষ্যৎ, নাকি মানুষের ভবিষ্যৎ?",
+      "l": "https://www.jagonews24.com/probash/news/1189618",
+      "s": "জাগোনিউজ২৪",
+      "c": "national",
+      "d": 1797081612000,
+      "k": 95
+    },
+    {
+      "t": "পুকুরে ডুবে যমজ দুই ভাইয়ের মৃত্যু",
+      "l": "https://www.jagonews24.com/country/news/1189616",
+      "s": "জাগোনিউজ২৪",
+      "c": "national",
+      "d": 1797081369000,
+      "k": 96
+    },
+    {
+      "t": "BFF plans U-15 festival with four foreign teams",
+      "l": "https://www.thedailystar.net/sports/football/news/bff-plans-u-15-festival-four-foreign-teams-4359041",
+      "s": "The Daily Star",
+      "c": "sports",
+      "d": 1797080961000,
+      "k": 97
+    },
+    {
+      "t": "Record-setting Clayton leads Australia fightback against New Zealand",
+      "l": "https://www.thedailystar.net/sports/cricket/news/record-setting-clayton-leads-australia-fightback-against-new-zealand-4359031",
+      "s": "The Daily Star",
+      "c": "sports",
+      "d": 1797080587000,
+      "k": 98
+    },
+    {
+      "t": "‘Shakib himself should have returned from Kenya league’",
+      "l": "https://www.thedailystar.net/sports/cricket/news/shakib-himself-should-have-returned-kenya-league-4359021",
+      "s": "The Daily Star",
+      "c": "sports",
+      "d": 1797080140000,
+      "k": 99
+    },
+    {
+      "t": "জন্মদিনে রাকিবের উপহার, গ্রুপ ফাইনালে গণ, ইস্টার্ন ও গ্রিন বিশ্ববিদ্যালয়",
+      "l": "https://www.prothomalo.com/sports/football/wm7ehn3mrt",
+      "s": "প্রথম আলো",
+      "c": "sports",
+      "d": 1797078189000,
+      "k": 100
+    },
+    {
+      "t": "Mymensingh hosts Baul gathering honouring Ukil Munshi",
+      "l": "https://www.thedailystar.net/culture/entertainment/news/mymensingh-hosts-baul-gathering-honouring-ukil-munshi-4358976",
+      "s": "The Daily Star",
+      "c": "entertainment",
+      "d": 1797072479000,
+      "k": 101
+    },
+    {
+      "t": "একের পর এক বিদেশি ‘কনটেন্ট ক্রিয়েটর’ আসছেন, বাংলাদেশ নিয়ে কী বলছেন তাঁরা",
+      "l": "https://www.prothomalo.com/bangladesh/hltyrk1j6u",
+      "s": "প্রথম আলো",
+      "c": "national",
+      "d": 1797072028000,
+      "k": 102
+    },
+    {
+      "t": "Nancy to release new song on her birthday, fellow singers join in celebration",
+      "l": "https://www.thedailystar.net/culture/entertainment/news/nancy-release-new-song-her-birthday-fellow-singers-join-celebration-4358941",
+      "s": "The Daily Star",
+      "c": "entertainment",
+      "d": 1797066300000,
+      "k": 103
+    },
+    {
+      "t": "‘Kabhi Khushi Kabhie Gham’ to mark 25th anniversary with special BAFTA screening",
+      "l": "https://www.thedailystar.net/culture/entertainment/news/kabhi-khushi-kabhie-gham-mark-25th-anniversary-special-bafta-screening-4358936",
+      "s": "The Daily Star",
+      "c": "entertainment",
+      "d": 1797065963000,
+      "k": 104
+    },
+    {
+      "t": "I never imagined I would become an actor: Raisul Islam Asad",
+      "l": "https://www.thedailystar.net/culture/tv-film/news/i-never-imagined-i-would-become-actor-raisul-islam-asad-4358871",
+      "s": "The Daily Star",
+      "c": "entertainment",
+      "d": 1797055488000,
+      "k": 105
+    },
+    {
+      "t": "Gotye sues Doechii over ‘Anxiety’ sample, seeks $10 million in damages",
+      "l": "https://www.thedailystar.net/culture/music/news/gotye-sues-doechii-over-anxiety-sample-seeks-10-million-damages-4358866",
+      "s": "The Daily Star",
+      "c": "entertainment",
+      "d": 1797055284000,
+      "k": 106
+    },
+    {
+      "t": "Chanchal Chowdhury-starrer ‘Chaalchitra’ makes Netflix Top 10 in 10 countries",
+      "l": "https://www.thedailystar.net/culture/tv-film/news/chanchal-chowdhury-starrer-chaalchitra-makes-netflix-top-10-10-countries-4358861",
+      "s": "The Daily Star",
+      "c": "entertainment",
+      "d": 1797055226000,
+      "k": 107
+    },
+    {
+      "t": "Runa Laila, Sabina Yasmin set to perform at National Cultural Festival today",
+      "l": "https://www.thedailystar.net/culture/music/news/runa-laila-sabina-yasmin-set-perform-national-cultural-festival-today-4358851",
+      "s": "The Daily Star",
+      "c": "entertainment",
+      "d": 1797054664000,
+      "k": 108
+    },
+    {
+      "t": "Veteran actor Faiyaz Ahmed Bobby no more",
+      "l": "https://www.thedailystar.net/culture/entertainment/news/veteran-actor-faiyaz-ahmed-bobby-no-more-4358846",
+      "s": "The Daily Star",
+      "c": "entertainment",
+      "d": 1797053499000,
+      "k": 109
+    },
+    {
+      "t": "ঠকবাজিতে নাকাল রশিদ চৌধুরীর ট্যাপেস্ট্রি",
+      "l": "https://www.prothomalo.com/onnoalo/arts/zuzf7167f3",
+      "s": "প্রথম আলো",
+      "c": "national",
+      "d": 1797046200000,
+      "k": 110
+    },
+    {
+      "t": "রাশমিকাকে পেছন ফেলে চমকে দিলেন সাই পল্লবী",
+      "l": "https://www.prothomalo.com/entertainment/bollywood/i1xxbjyyrt",
+      "s": "প্রথম আলো",
+      "c": "entertainment",
+      "d": 1797040800000,
+      "k": 111
+    },
+    {
+      "t": "কেউ কেউ খুঁজে ফিরেছেন হারিয়ে যাওয়া কৈশোর",
+      "l": "https://www.prothomalo.com/bangladesh/district/1eh9xfayt6",
+      "s": "প্রথম আলো",
+      "c": "national",
+      "d": 1797016946000,
+      "k": 112
+    },
+    {
+      "t": "SOFA brings together 260 artists for its 10th exhibition",
+      "l": "https://www.thedailystar.net/culture/entertainment/news/sofa-brings-together-260-artists-its-10th-exhibition-4358491",
+      "s": "The Daily Star",
+      "c": "entertainment",
+      "d": 1797012728000,
+      "k": 113
+    }
+  ]
 }
