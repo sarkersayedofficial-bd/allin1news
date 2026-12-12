@@ -39,7 +39,6 @@ footer{border-top:1px solid var(--line);padding:23px 0 29px;color:var(--muted);f
   overflow:hidden;
   min-width:0;
   position:relative;
-  isolation:isolate;
 }
 
 .ticker-label{
@@ -54,48 +53,61 @@ footer{border-top:1px solid var(--line);padding:23px 0 29px;color:var(--muted);f
   z-index:2;
 }
 
-.ticker-track{
-  display:flex;
-  align-items:center;
-  gap:24px;
+.ticker-viewport{
   flex:1;
   min-width:0;
   overflow:hidden;
   white-space:nowrap;
-  position:relative;
 }
 
-.ticker-track a{
+.ticker-track{
+  display:flex;
+  align-items:center;
+  width:max-content;
+  max-width:none;
+  white-space:nowrap;
+  will-change:transform;
+  animation:headline-scroll 24s linear infinite;
+}
+
+.ticker-group{
+  display:flex;
+  align-items:center;
   flex:none;
+  width:max-content;
+  white-space:nowrap;
+}
+
+.ticker-group a{
   display:inline-block;
+  flex:none;
   white-space:nowrap;
   word-break:keep-all;
   overflow-wrap:normal;
   font-size:12px;
   color:var(--ink);
   text-decoration:none;
+  padding-right:24px;
 }
 
-.ticker-track{
-  width:100%;
-  animation:headline-scroll 28s linear infinite;
+.ticker-group a:not(:last-child)::after{
+  content:"·";
+  color:var(--muted);
+  margin-left:24px;
 }
 
-.ticker:hover .ticker-track{
+.ticker-group a:hover{
+  color:var(--brand);
+}
+
+.ticker:hover .ticker-track,
+.ticker:focus-within .ticker-track{
   animation-play-state:paused;
-}
-
-.ticker-track:hover{
-  overflow:hidden;
 }
 
 @keyframes headline-scroll{
   from{transform:translateX(0)}
   to{transform:translateX(-50%)}
-}
-
-.ticker-track a:hover{
-  color:var(--brand);
 }
 
 @media(max-width:600px){
@@ -105,16 +117,24 @@ footer{border-top:1px solid var(--line);padding:23px 0 29px;color:var(--muted);f
     padding:9px 10px;
   }
 
-  .ticker-track{
-    gap:18px;
-    animation-duration:32s;
+  .ticker-label{
+    font-size:9px;
+    padding:5px 6px;
   }
 
-  .ticker-track a{
+  .ticker-group a{
     font-size:11px;
+    padding-right:18px;
   }
-                                                                                                                                                                                                                                                                                                                               }
- 
+
+  .ticker-group a:not(:last-child)::after{
+    margin-left:18px;
+  }
+
+  .ticker-track{
+    animation-duration:27s;
+  }
+                                                                                                                                                                                                                                                                                                                                                                                     }
  .skeleton{height:138px;border-radius:11px;background:linear-gradient(100deg,var(--surface2) 20%,var(--line) 40%,var(--surface2) 60%);background-size:200% 100%;animation:shimmer 1.3s infinite}@keyframes shimmer{to{background-position:-200% 0}}
 @media(max-width:850px){.trendgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.dirgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:600px){.shell{width:calc(100% - 28px)}header{padding-top:17px}.logo{width:min(54vw,220px)}.headrow{align-items:center;gap:10px}.brand{gap:8px}.tagline{font-size:11px}.actions{gap:5px}.iconbtn,.langbtn{min-height:37px}.iconbtn{width:37px}.langbtn{min-width:65px;padding:0 8px;font-size:11px}.statusline{font-size:10px;margin-top:15px}.searcharea{gap:6px}.searchbox input{height:45px}.searchclear{height:45px;padding:0 11px;font-size:12px}.nav{padding:7px 0}.chip{padding:6px 10px;font-size:12px}main{padding-top:22px}.sectionhead{align-items:flex-start;flex-direction:column}.sectionhead h2{font-size:20px}.filters{align-self:flex-start}.trendgrid{grid-template-columns:1fr}.trendcard{padding:15px}.trendcard h3{-webkit-line-clamp:4}.newsrow{padding:13px 12px;gap:10px}.newsbody h3{font-size:14px}.dirgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.footrow{display:block}.backtop{display:inline-block;margin-top:13px}}
@@ -132,8 +152,17 @@ footer{border-top:1px solid var(--line);padding:23px 0 29px;color:var(--muted);f
  <div class="statusline"><span class="live-dot"></span><span data-i18n="live">সংবাদ আপডেট ফিড</span><span class="spacer"></span><span id="updatedText" data-i18n="checking">ডেটা লোড হচ্ছে…</span><button class="toolbtn" id="refreshBtn" type="button" title="Refresh news">↻ <span data-i18n="refresh">Refresh</span></button></div>
  <div class="searcharea"><label class="searchbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 4.2 4.2"></path></svg><input id="searchInput" type="search" autocomplete="off" data-placeholder="searchPlaceholder" placeholder="খবর বা পত্রিকা খুঁজুন…"></label><button class="searchclear" id="clearSearch" type="button" data-i18n="clear">মুছুন</button></div>
 </header>
-<div class="ticker shell"><span class="ticker-label" data-i18n="ticker">HEADLINES</span><div class="ticker-track" id="tickerTrack"><span>সংবাদ শিরোনাম লোড হচ্ছে…</span></div></div>
-<div class="navwrap" id="navWrap"><div class="shell" style="display:flex;justify-content:flex-end"><button class="toolbtn mobile-nav-toggle" id="mobileNavToggle" type="button" aria-expanded="false">☰ <span data-i18n="categories">বিভাগ</span></button></div><nav class="shell nav" id="categoryNav" aria-label="News categories"></nav></div>
+<div class="ticker shell">
+  <span class="ticker-label" data-i18n="ticker">HEADLINES</span>
+  <div class="ticker-viewport">
+    <div class="ticker-track" id="tickerTrack">
+      <div class="ticker-group">
+        <span>সংবাদ শিরোনাম লোড হচ্ছে…</span>
+      </div>
+    </div>
+  </div>
+</div>
+  <div class="navwrap" id="navWrap"><div class="shell" style="display:flex;justify-content:flex-end"><button class="toolbtn mobile-nav-toggle" id="mobileNavToggle" type="button" aria-expanded="false">☰ <span data-i18n="categories">বিভাগ</span></button></div><nav class="shell nav" id="categoryNav" aria-label="News categories"></nav></div>
 <main class="shell">
  <section>
   <div class="sectionhead"><div><h2 data-i18n="trending">আজকের আলোচিত খবর</h2><p data-i18n="trendingSub">একাধিক সংবাদমাধ্যমে প্রকাশিত একই খবর</p></div><div class="filters" id="timeFilters"></div></div>
@@ -172,7 +201,30 @@ function renderTrending(items){const groups=new Map();for(const item of items){c
 function renderLatest(items){const visible=items.slice(0,limit);$("resultCount").textContent=`${lang==="bn"?bnDigits(items.length):items.length} ${t("results")}`;if(!visible.length){$("latestList").innerHTML=`<div class="empty"><strong>${savedOnly?t("savedEmpty"):t("noNews")}</strong></div>`;$("loadMore").hidden=true;return}$("latestList").innerHTML=visible.map(i=>`<div class="newsrow ${compact?"compact":""}"><span class="newsmarker"></span><span class="newsbody"><h3><a href="${safeURL(i.l)}" target="_blank" rel="noopener noreferrer">${escapeHTML(i.t)}</a></h3><span class="newsmeta"><span class="newssource">${escapeHTML(i.s)}</span><span aria-hidden="true">·</span><time class="newstime" datetime="${Number.isFinite(Number(i.d))?new Date(Number(i.d)).toISOString():""}">${relativeTime(i.d)}</time></span></span><button class="bookmarkbtn ${bookmarks.has(String(i.l))?"saved":""}" data-bookmark="${escapeHTML(i.l)}" type="button" aria-label="Save story" title="Save story">${bookmarks.has(String(i.l))?"★":"☆"}</button><a class="external" href="${safeURL(i.l)}" target="_blank" rel="noopener noreferrer" aria-label="${t("open")}">${externalIcon}</a></div>`).join("");$("loadMore").hidden=items.length<=limit}
 function renderDirectory(){$("directoryGrid").innerHTML=data.sources.map(s=>`<a class="dirlink" href="${safeURL(s.h)}" target="_blank" rel="noopener noreferrer">${escapeHTML(s.n)}</a>`).join("");$("sourceCount").textContent=`${data.sources.length}`}
 function render(){renderNav();const items=filtered();$("trendingGrid").parentElement.hidden=savedOnly;if(!savedOnly)renderTrending(items);renderLatest(items);renderDirectory();$("savedCount").textContent=bookmarks.size;$("savedToggle").classList.toggle("active",savedOnly);$("latestList").classList.toggle("compact-list",compact);$("compactToggle").classList.toggle("active",compact);renderTicker()}
-function renderTicker(){const items=[...data.items].sort((a,b)=>b.d-a.d).slice(0,8);const links=items.map(i=>`<a href="${safeURL(i.l)}" target="_blank" rel="noopener noreferrer">${escapeHTML(i.t)}</a>`).join(" · ");$("tickerTrack").innerHTML=items.length?links+" · "+links:t("noData")}
+function renderTicker(){
+  const items=[...data.items]
+    .sort((a,b)=>b.d-a.d)
+    .slice(0,8);
+
+  const track=$("tickerTrack");
+
+  if(!items.length){
+    track.innerHTML=`<div class="ticker-group"><span>${escapeHTML(t("noData"))}</span></div>`;
+    track.style.animation="none";
+    return;
+  }
+
+  const makeLinks=()=>items.map(i=>
+    `<a href="${safeURL(i.l)}" target="_blank" rel="noopener noreferrer">${escapeHTML(i.t)}</a>`
+  ).join("");
+
+  track.innerHTML=`
+    <div class="ticker-group">${makeLinks()}</div>
+    <div class="ticker-group" aria-hidden="true" inert>${makeLinks()}</div>
+  `;
+
+  track.style.animation="";
+  }
 function persistBookmarks(){localStorage.setItem("a1n-bookmarks",JSON.stringify([...bookmarks]));$("savedCount").textContent=bookmarks.size}
 document.addEventListener("click",e=>{const c=e.target.closest("[data-cat]"),p=e.target.closest("[data-period]");if(c){category=c.dataset.cat;limit=35;render()}if(p){period=p.dataset.period;limit=35;render()}});
 $("themeBtn").addEventListener("click",()=>{theme=theme==="dark"?"light":"dark";setTheme()});
