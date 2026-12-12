@@ -1,14 +1,9 @@
-
 name: Update AllIn1News
 
 on:
   push:
     branches:
       - main
-    paths:
-      - 'scripts/**'
-      - 'feeds.json'
-      - '.github/workflows/update-news.yml'
 
   schedule:
     - cron: "*/30 * * * *"
@@ -31,8 +26,6 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
-        with:
-          fetch-depth: 1
 
       - name: Set up Node.js
         uses: actions/setup-node@v7
@@ -55,11 +48,16 @@ jobs:
 
           const data = JSON.parse(fs.readFileSync(file, 'utf8'));
 
-          if (!Array.isArray(data)) {
-            throw new Error('News JSON must contain an array.');
+          if (!data || typeof data !== 'object' || !Array.isArray(data.items)) {
+            throw new Error('News JSON must contain an items array.');
           }
 
-          console.log(`Validated ${data.length} news items.`);
+          if (!Array.isArray(data.sources)) {
+            throw new Error('News JSON must contain a sources array.');
+          }
+
+          console.log(`Validated ${data.items.length} news items.`);
+          console.log(`Validated ${data.sources.length} news sources.`);
           EOF
 
       - name: Commit updated news data
