@@ -2,8 +2,17 @@
 name: Update AllIn1News
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'scripts/**'
+      - 'feeds.json'
+      - '.github/workflows/update-news.yml'
+
   schedule:
     - cron: "*/30 * * * *"
+
   workflow_dispatch:
 
 permissions:
@@ -15,12 +24,15 @@ concurrency:
 
 jobs:
   update-news:
+    name: Fetch and Update News
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
+        with:
+          fetch-depth: 1
 
       - name: Set up Node.js
         uses: actions/setup-node@v7
@@ -30,10 +42,37 @@ jobs:
       - name: Fetch news from RSS feeds
         run: node scripts/fetch.mjs
 
+      - name: Validate news data
+        run: |
+          node --input-type=module <<'EOF'
+          import fs from 'node:fs';
+
+          const file = 'docs/data/news.json';
+
+          if (!fs.existsSync(file)) {
+            throw new Error(`${file} was not generated.`);
+          }
+
+          const data = JSON.parse(fs.readFileSync(file, 'utf8'));
+
+          if (!Array.isArray(data)) {
+            throw new Error('News JSON must contain an array.');
+          }
+
+          console.log(`Validated ${data.length} news items.`);
+          EOF
+
       - name: Commit updated news data
         run: |
           git config user.name "allin1news-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
           git add docs/data/news.json
-          git diff --cached --quiet || (git commit -m "chore: update news data" && git push)
+
+          if git diff --cached --quiet; then
+            echo "No news changes detected."
+          else
+            git commit -m "chore: update news data"
+            git push
+          fi
           
