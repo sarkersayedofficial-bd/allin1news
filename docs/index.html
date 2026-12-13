@@ -175,6 +175,131 @@ footer{border-top:1px solid var(--line);padding:23px 0 29px;color:var(--muted);f
 @media(max-width:600px){.shell{width:calc(100% - 28px)}header{padding-top:17px}.logo{width:min(54vw,220px)}.headrow{align-items:center;gap:10px}.brand{gap:8px}.tagline{font-size:11px}.actions{gap:5px}.iconbtn,.langbtn{min-height:37px}.iconbtn{width:37px}.langbtn{min-width:65px;padding:0 8px;font-size:11px}.statusline{font-size:10px;margin-top:15px}.searcharea{gap:6px}.searchbox input{height:45px}.searchclear{height:45px;padding:0 11px;font-size:12px}.nav{padding:7px 0}.chip{padding:6px 10px;font-size:12px}main{padding-top:22px}.sectionhead{align-items:flex-start;flex-direction:column}.sectionhead h2{font-size:20px}.filters{align-self:flex-start}.trendgrid{grid-template-columns:1fr}.trendcard{padding:15px}.trendcard h3{-webkit-line-clamp:4}.newsrow{padding:13px 12px;gap:10px}.newsbody h3{font-size:14px}.dirgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.footrow{display:block}.backtop{display:inline-block;margin-top:13px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
 
+/* ===== AllIn1News control system ===== */
+
+.toolbtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 7px 13px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background .18s, border-color .18s,
+              color .18s, transform .18s;
+}
+
+.toolbtn:hover {
+  background: var(--brand-soft);
+  border-color: var(--brand);
+  color: var(--brand);
+}
+
+.toolbtn:active {
+  transform: translateY(1px);
+}
+
+.toolbtn:focus-visible {
+  outline: 3px solid var(--brand-soft);
+  outline-offset: 2px;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin: 0 0 13px;
+}
+
+.toolspacer {
+  flex: 1;
+}
+
+.sortselect {
+  min-height: 38px;
+  max-width: 190px;
+  padding: 6px 30px 6px 11px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.sortselect:focus {
+  outline: 2px solid var(--brand-soft);
+  border-color: var(--brand);
+}
+
+#compactToggle[aria-pressed="true"] {
+  background: var(--brand-soft);
+  border-color: var(--brand);
+  color: var(--brand);
+}
+
+#refreshBtn.refreshing {
+  opacity: .7;
+  pointer-events: none;
+}
+
+#refreshBtn.refreshing:first-letter {
+  display: inline-block;
+}
+
+.mobile-nav-toggle {
+  display: none;
+}
+
+@media (max-width: 600px) {
+  .toolbar {
+    gap: 7px;
+  }
+
+  .toolbar .toolspacer {
+    display: none;
+  }
+
+  .toolbar .sort-label {
+    display: none;
+  }
+
+  .sortselect {
+    flex: 1;
+    min-width: 110px;
+    max-width: none;
+  }
+
+  .toolbar .toolbtn {
+    min-height: 37px;
+    padding: 7px 10px;
+    font-size: 11px;
+  }
+
+  .mobile-nav-toggle {
+    display: inline-flex;
+    margin: 7px 0;
+  }
+
+  .navwrap .shell:first-child {
+    justify-content: flex-end;
+  }
+
+  .navwrap.collapsed .nav {
+    display: none;
+  }
+}
+
 </style>
 </head>
 <body>

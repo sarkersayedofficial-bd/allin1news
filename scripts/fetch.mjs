@@ -325,10 +325,6 @@ if (
       uniqueFreshCount
     } unique fresh stories. Need at least 15 publishers and 50 stories. Previous database was preserved.`
   );
-} {
-  throw new Error(
-    `Insufficient feed coverage: ${successfulPublishers.size} publishers and ${freshItems.length} fresh stories. Previous database was preserved.`
-  );
 }
 
 const byLink = new Map();
