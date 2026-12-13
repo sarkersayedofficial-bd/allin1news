@@ -316,7 +316,7 @@ async function grab(paper) {
   items,
   error: ""
 };
-    }
+    
   } catch (error) {
     lastError +=
       `; Google News fallback failed: ${String(error.message || error)}`;
