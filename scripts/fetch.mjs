@@ -152,34 +152,52 @@ function parseFeed(xml, paper, feedUrl) {
     throw new Error("Feed returned no RSS item/Atom entry blocks.");
   }
 
-  return blocks.slice(0, 80).map(block => {
-    const title = getTag(block, "title");
-    const link = getLink(block, feedUrl);
-    const published = parseDate(block);
+  const items = blocks.slice(0, 80).map(block => {
+  const title = getTag(block, "title");
+  const link = getLink(block, feedUrl);
+  const published = parseDate(block);
 
-    if (!title || !link || !published) return null;
+  if (!title || !link || !published) return null;
 
-    if (!/^https?:$/i.test(new URL(link).protocol)) return null;
-
-    if (
-      published < now - WEEK ||
-      published > now + MAX_FUTURE
-    ) {
+  try {
+    if (!/^https?:$/i.test(new URL(link).protocol)) {
       return null;
     }
+  } catch {
+    return null;
+  }
 
-    return {
-      t: title,
-      l: link,
-      s: paper.n,
-      c: categoryOf(link, paper.c),
-      d: published
-    };
-  }).filter(Boolean);
+  if (
+    published < now - WEEK ||
+    published > now + MAX_FUTURE
+  ) {
+    return null;
+  }
+
+  return {
+    t: title,
+    l: link,
+    s: paper.n,
+    c: categoryOf(link, paper.c),
+    d: published
+  };
+}).filter(Boolean);
+
+if (!items.length) {
+  throw new Error(
+    "Feed has no valid recent news items."
+  );
+}
+
+return items;
 }
 
 async function grab(paper) {
-  const candidates = paper.f ? [paper.f] : [];
+  const candidates = Array.isArray(paper.fs)
+  ? [...paper.fs]
+  : paper.f
+    ? [paper.f]
+    : [];
   let lastError = "No feed URL available.";
 
   async function tryCandidates() {
@@ -262,7 +280,9 @@ if (fs.existsSync(OUT)) {
 
 const results = await Promise.all(cfg.papers.map(grab));
 
-const successfulResults = results.filter(result => result.ok);
+const successfulResults = results.filter(
+  result => result.ok && result.items.length > 0
+);
 
 const successfulPublishers = new Set(
   successfulResults.map(result => result.paper.n)
@@ -290,10 +310,22 @@ for (const result of results) {
 }
 
 // Never replace the previous database with an incomplete result.
+const uniqueFreshCount = new Set(
+  freshItems.map(item => item.l)
+).size;
+
 if (
-  successfulPublishers.size < 2 ||
-  freshItems.length < 10
+  successfulPublishers.size < 15 ||
+  uniqueFreshCount < 50
 ) {
+  throw new Error(
+    `Minimum coverage not met: ${
+      successfulPublishers.size
+    } publishers and ${
+      uniqueFreshCount
+    } unique fresh stories. Need at least 15 publishers and 50 stories. Previous database was preserved.`
+  );
+} {
   throw new Error(
     `Insufficient feed coverage: ${successfulPublishers.size} publishers and ${freshItems.length} fresh stories. Previous database was preserved.`
   );

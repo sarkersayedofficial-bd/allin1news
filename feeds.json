@@ -1,24 +1,126 @@
-{"papers":[
-{"n":"প্রথম আলো","h":"https://www.prothomalo.com","f":"https://www.prothomalo.com/feed/"},
-{"n":"কালের কণ্ঠ","h":"https://www.kalerkantho.com","f":"https://www.kalerkantho.com/rss.xml"},
-{"n":"যুগান্তর","h":"https://www.jugantor.com","f":"https://www.jugantor.com/feed/rss.xml"},
-{"n":"জাগোনিউজ২৪","h":"https://www.jagonews24.com","f":"https://www.jagonews24.com/rss/rss.xml"},
-{"n":"বাংলা ট্রিবিউন","h":"https://www.banglatribune.com","f":"https://www.banglatribune.com/feed/"},
-{"n":"The Daily Star","h":"https://www.thedailystar.net","f":"https://www.thedailystar.net/frontpage/rss.xml"},
-{"n":"The Daily Star","h":"https://www.thedailystar.net","f":"https://www.thedailystar.net/entertainment/rss.xml","c":"entertainment"},
-{"n":"The Daily Star","h":"https://www.thedailystar.net","f":"https://www.thedailystar.net/sports/rss.xml","c":"sports"},
-{"n":"Dhaka Tribune","h":"https://www.dhakatribune.com","f":"https://www.dhakatribune.com/feed"},
-{"n":"The Business Standard","h":"https://www.tbsnews.net","f":"https://www.tbsnews.net/rss.xml"},
-{"n":"সমকাল","h":"https://samakal.com"},
-{"n":"ইত্তেফাক","h":"https://www.ittefaq.com.bd"},
-{"n":"বাংলাদেশ প্রতিদিন","h":"https://www.bd-pratidin.com"},
-{"n":"নয়া দিগন্ত","h":"https://www.dailynayadiganta.com"},
-{"n":"মানবজমিন","h":"https://mzamin.com"},
-{"n":"আমাদের সময়","h":"https://www.dainikamadershomoy.com"},
-{"n":"ইনকিলাব","h":"https://dailyinqilab.com"},
-{"n":"বিডিনিউজ২৪","h":"https://bangla.bdnews24.com"},
-{"n":"ঢাকা পোস্ট","h":"https://www.dhakapost.com"},
-{"n":"রাইজিংবিডি","h":"https://www.risingbd.com"},
-{"n":"কালবেলা","h":"https://www.kalbela.com"},
-{"n":"New Age","h":"https://www.newagebd.net"}
-]}
+
+{
+  "papers": [
+    {
+      "n": "প্রথম আলো",
+      "h": "https://www.prothomalo.com",
+      "fs": [
+        "https://prod-qt-images.s3.amazonaws.com/production/prothomalo-bangla/feed.xml",
+        "https://www.prothomalo.com/feed/"
+      ]
+    },
+    {
+      "n": "The Daily Star",
+      "h": "https://www.thedailystar.net",
+      "fs": [
+        "https://www.thedailystar.net/frontpage/rss.xml",
+        "https://www.thedailystar.net/feeds/latest"
+      ]
+    },
+    {
+      "n": "জাগোনিউজ২৪",
+      "h": "https://www.jagonews24.com",
+      "fs": [
+        "https://www.jagonews24.com/rss/rss.xml"
+      ]
+    },
+    {
+      "n": "কালের কণ্ঠ",
+      "h": "https://www.kalerkantho.com",
+      "fs": [
+        "https://www.kalerkantho.com/rss.xml"
+      ]
+    },
+    {
+      "n": "যুগান্তর",
+      "h": "https://www.jugantor.com",
+      "fs": [
+        "https://www.jugantor.com/feed/rss.xml",
+        "https://www.jugantor.com/rss.xml"
+      ]
+    },
+    {
+      "n": "Bangla News",
+      "h": "https://www.banglanews24.com",
+      "fs": [
+        "https://www.banglanews24.com/rss/rss.xml"
+      ]
+    },
+    {
+      "n": "BD24Live",
+      "h": "https://www.bd24live.com",
+      "fs": [
+        "https://www.bd24live.com/feed"
+      ]
+    },
+    {
+      "n": "Dhaka Tribune",
+      "h": "https://www.dhakatribune.com",
+      "fs": [
+        "https://www.dhakatribune.com/feed",
+        "https://www.dhakatribune.com/rss.xml"
+      ]
+    },
+    {
+      "n": "সমকাল",
+      "h": "https://samakal.com",
+      "fs": [
+        "https://samakal.com/feed",
+        "https://samakal.com/rss.xml"
+      ]
+    },
+    {
+      "n": "The Business Standard",
+      "h": "https://www.tbsnews.net",
+      "fs": [
+        "https://www.tbsnews.net/feed",
+        "https://www.tbsnews.net/rss.xml"
+      ]
+    },
+    {
+      "n": "The Financial Express",
+      "h": "https://thefinancialexpress.com.bd",
+      "fs": [
+        "https://thefinancialexpress.com.bd/feed",
+        "https://thefinancialexpress.com.bd/rss.xml"
+      ]
+    },
+    {
+      "n": "New Age",
+      "h": "https://www.newagebd.net",
+      "fs": [
+        "https://www.newagebd.net/feed",
+        "https://www.newagebd.net/rss"
+      ]
+    },
+    {
+      "n": "UNB",
+      "h": "https://unb.com.bd",
+      "fs": [
+        "https://unb.com.bd/feed"
+      ]
+    },
+    {
+      "n": "ঢাকা পোস্ট",
+      "h": "https://www.dhakapost.com",
+      "fs": [
+        "https://www.dhakapost.com/feed",
+        "https://www.dhakapost.com/rss"
+      ]
+    },
+    {
+      "n": "নয়া দিগন্ত",
+      "h": "https://dailynayadiganta.com",
+      "fs": [
+        "https://dailynayadiganta.com/rss.xml"
+      ]
+    },
+    {
+      "n": "মানবজমিন",
+      "h": "https://mzamin.com",
+      "fs": [
+        "https://mzamin.com/rss.xml"
+      ]
+    }
+  ]
+}
