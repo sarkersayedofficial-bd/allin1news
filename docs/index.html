@@ -300,6 +300,117 @@ footer{border-top:1px solid var(--line);padding:23px 0 29px;color:var(--muted);f
   }
 }
 
+/* ===== Latest news controls ===== */
+
+#compactToggle[aria-pressed="true"],
+#savedToggle.active {
+  background: var(--brand-soft);
+  border-color: var(--brand);
+  color: var(--brand);
+}
+
+/* Bookmark star */
+.bookmarkbtn {
+  appearance: none;
+  -webkit-appearance: none;
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
+  margin: -3px 0 0;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--muted);
+  font: 700 23px/1 Arial, sans-serif;
+  cursor: pointer;
+  transition: color .18s, background .18s,
+              border-color .18s, transform .18s;
+}
+
+.bookmarkbtn:hover {
+  color: var(--brand);
+  background: var(--brand-soft);
+  border-color: var(--line);
+}
+
+.bookmarkbtn:focus-visible {
+  outline: 3px solid var(--brand-soft);
+  outline-offset: 2px;
+}
+
+.bookmarkbtn.saved {
+  color: #d69b20;
+  background: color-mix(in srgb, #d69b20 12%, var(--surface));
+  border-color: color-mix(in srgb, #d69b20 35%, var(--line));
+}
+
+/* External news link */
+.external {
+  flex: 0 0 30px;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  text-decoration: none;
+}
+
+.external:hover {
+  color: var(--brand);
+  background: var(--brand-soft);
+}
+
+/* Actual compact layout */
+.latestlist.compact-list .newsrow,
+.newsrow.compact {
+  align-items: center;
+  gap: 10px;
+  padding: 8px 13px;
+}
+
+.latestlist.compact-list .newsmarker,
+.newsrow.compact .newsmarker {
+  height: 20px;
+  margin-top: 0;
+}
+
+.latestlist.compact-list .newsbody h3,
+.newsrow.compact .newsbody h3 {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.latestlist.compact-list .newsmeta,
+.newsrow.compact .newsmeta {
+  margin-top: 3px;
+  font-size: 10px;
+}
+
+.latestlist.compact-list .bookmarkbtn,
+.newsrow.compact .bookmarkbtn {
+  width: 30px;
+  height: 30px;
+  flex-basis: 30px;
+  font-size: 21px;
+}
+
+@media (max-width: 600px) {
+  .bookmarkbtn {
+    flex-basis: 30px;
+    width: 30px;
+    height: 30px;
+  }
+
+  .latestlist.compact-list .newsrow,
+  .newsrow.compact {
+    gap: 7px;
+    padding: 8px 9px;
+  }
+}
+
+
 </style>
 </head>
 <body>
@@ -421,7 +532,9 @@ function renderDirectory(){
   $("sourceCount").textContent =
     `${activeCount}/${data.sources.length}`;
 }
-function render(){renderNav();const items=filtered();$("trendingGrid").parentElement.hidden=savedOnly;if(!savedOnly)renderTrending(items);renderLatest(items);renderDirectory();$("savedCount").textContent=bookmarks.size;$("savedToggle").classList.toggle("active",savedOnly);$("latestList").classList.toggle("compact-list",compact);$("compactToggle").classList.toggle("active",compact);renderTicker()}
+function render(){renderNav();const items=filtered();$("trendingGrid").parentElement.hidden=savedOnly;if(!savedOnly)renderTrending(items);renderLatest(items);renderDirectory();$("savedCount").textContent=bookmarks.size;$("savedToggle").classList.toggle("active",savedOnly);$("latestList").classList.toggle("compact-list",compact);
+$("compactToggle").classList.toggle("active",compact);
+$("compactToggle").setAttribute("aria-pressed",String(compact));renderTicker()}
 function renderTicker(){
   const items = [...data.items]
     .filter(item => item.t && item.l)

@@ -252,6 +252,47 @@ async function grab(paper) {
 
   if (fallbackAttempt) return fallbackAttempt;
 
+  // Google News RSS fallback for publishers
+  // whose native RSS feeds are blocked or unavailable.
+  try {
+    const domain = new URL(paper.h).hostname.replace(/^www\./, "");
+
+    const googleFeed = new URL(
+      "https://news.google.com/rss/search"
+    );
+
+    googleFeed.searchParams.set(
+      "q",
+      `site:${domain} when:7d`
+    );
+
+    googleFeed.searchParams.set("hl", "bn");
+    googleFeed.searchParams.set("gl", "BD");
+    googleFeed.searchParams.set("ceid", "BD:bn");
+
+    const result = await fetchText(googleFeed.href);
+
+    const items = parseFeed(
+      result.text,
+      paper,
+      result.url || googleFeed.href
+    );
+
+    if (items.length) {
+      return {
+        paper,
+        ok: true,
+        feed: result.url || googleFeed.href,
+        items,
+        error: ""
+      };
+    }
+  } catch (error) {
+    lastError +=
+      `; Google News fallback failed: ${String(error.message || error)}`;
+  }
+
+
   return {
     paper,
     ok: false,
