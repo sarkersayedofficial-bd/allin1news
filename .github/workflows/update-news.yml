@@ -1,29 +1,43 @@
-
 name: Update AllIn1News
 
 on:
+  # Run on every push to main, except when the push only changes the
+  # generated data file (prevents a self-triggering loop).
   push:
     branches:
       - main
     paths-ignore:
       - docs/data/news.json
 
+  # Every 30 minutes. "schedule" is a separate trigger, not part of "push".
   schedule:
-    - cron: '7,37 * * * *'
+    - cron: "7,37 * * * *"
+
+  # Manual run from the Actions tab.
   workflow_dispatch:
+    inputs:
+      validate_feeds:
+        description: "Also download every configured feed and report invalid ones"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
 
+# Only one update at a time. A run that is already going is never cancelled
+# half way, so the data file is not left half written.
 concurrency:
   group: allin1news-update
   cancel-in-progress: false
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
 
 jobs:
   update-news:
     name: Fetch and Update News
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
 
     steps:
       - name: Checkout repository
@@ -34,96 +48,26 @@ jobs:
         with:
           node-version: 24
 
-      - name: Fetch news from RSS feeds
+      - name: Check feeds.json structure
+        run: node scripts/validate-feeds.mjs
+
+      - name: Live feed validation (manual run option)
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.validate_feeds }}
+        continue-on-error: true
+        run: node scripts/validate-feeds.mjs --live | tee feed-validation.txt
+
+      - name: Fetch news
         run: node scripts/fetch.mjs
 
       - name: Validate news data
-        run: |
-          node --input-type=module <<'EOF'
-          import fs from 'node:fs';
+        run: node scripts/validate-data.mjs
 
-          const file = 'docs/data/news.json';
-
-          if (!fs.existsSync(file)) {
-            throw new Error(`${file} was not generated.`);
-          }
-
-          const data = JSON.parse(
-            fs.readFileSync(file, 'utf8')
-          );
-
-          if (!data || !Array.isArray(data.items)) {
-            throw new Error('Invalid news items array.');
-          }
-
-          if (!Array.isArray(data.sources)) {
-            throw new Error('Invalid news sources array.');
-          }
-
-          const activeSources = data.sources.filter(
-            source => source.ok === true
-          );
-
-          const itemSources = new Set(
-            data.items.map(item => item.s)
-          );
-
-          const uniqueLinks = new Set(
-            data.items.map(item => item.l)
-          );
-
-          if (activeSources.length < 15) {
-            throw new Error(
-              `Only ${activeSources.length} active publishers. Minimum required: 15.`
-            );
-          }
-
-          if (uniqueLinks.size < 50) {
-            throw new Error(
-              `Only ${uniqueLinks.size} unique stories. Minimum required: 50.`
-            );
-          }
-
-          if (itemSources.size < 15) {
-            throw new Error(
-              `Only ${itemSources.size} publishers represented in news.`
-            );
-          }
-
-          for (const item of data.items) {
-            if (
-              !item.t ||
-              !item.l ||
-              !item.s ||
-              !Number.isFinite(Number(item.d))
-            ) {
-              throw new Error(
-                'A news item contains invalid required fields.'
-              );
-            }
-
-            let url;
-
-            try {
-              url = new URL(item.l);
-            } catch {
-              throw new Error(`Invalid news URL: ${item.l}`);
-            }
-
-            if (!['http:', 'https:'].includes(url.protocol)) {
-              throw new Error(`Unsupported news URL: ${item.l}`);
-            }
-          }
-
-          console.log(`Validated ${data.items.length} news stories.`);
-          console.log(`Unique stories: ${uniqueLinks.size}`);
-          console.log(
-            `Active publishers: ${activeSources.length}/${data.sources.length}`
-          );
-          console.log(
-            `Publishers represented in news: ${itemSources.size}`
-          );
-          EOF
+      - name: Upload feed validation report
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.validate_feeds }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: feed-validation
+          path: feed-validation.txt
 
       - name: Commit updated news data
         run: |
@@ -136,5 +80,5 @@ jobs:
             echo "No news changes detected."
           else
             git commit -m "chore: update news data"
-            git push
+            git push || { git pull --rebase origin main && git push; }
           fi
