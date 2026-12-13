@@ -1,31 +1,69 @@
+// AllIn1News fetcher.
+// Reads feeds.json, collects headlines (RSS / Atom / RDF, RSS autodiscovery,
+// Google News RSS fallback), and writes docs/data/news.json.
+//
+// Only headline, publisher, original link and date are stored. Full article
+// text is never copied.
 
 import fs from "node:fs";
 
-const OUT = "docs/data/news.json";
+const OUT = process.env.OUT_FILE || "docs/data/news.json";
+const FEEDS = process.env.FEEDS_FILE || "feeds.json";
+const TIMEOUT_MS = Number(process.env.FETCH_TIMEOUT_MS || 10000);
+const RETRIES = Number(process.env.FETCH_RETRIES ?? 1);
+const CONCURRENCY = Number(process.env.FETCH_CONCURRENCY || 12);
+const PAPER_BUDGET_MS = Number(process.env.PAPER_BUDGET_MS || 40000);
+const MIN_PUBLISHERS = Number(process.env.MIN_PUBLISHERS || 15);
+const MIN_STORIES = Number(process.env.MIN_STORIES || 50);
+const GN_GAP_MS = Number(process.env.GN_GAP_MS ?? 300);
+
 const WEEK = 7 * 24 * 60 * 60 * 1000;
+const OFFLINE_AFTER = 48 * 60 * 60 * 1000;
 const MAX_FUTURE = 60 * 60 * 1000;
-const UA = "Mozilla/5.0 (compatible; AllIn1NewsBot/2.0; +https://github.com/sarkersayedofficial-bd/allin1news)";
-const cfg = JSON.parse(fs.readFileSync("feeds.json", "utf8"));
+const MAX_PER_FEED = 40;
+const MAX_PER_PUBLISHER = 120;
+const MAX_TOTAL = 7000;
+const UA =
+  "Mozilla/5.0 (compatible; AllIn1NewsBot/3.0; +https://github.com/sarkersayedofficial-bd/allin1news)";
+
 const now = Date.now();
+const startedAt = Date.now();
+const cfg = JSON.parse(fs.readFileSync(FEEDS, "utf8"));
 
 if (!Array.isArray(cfg.papers) || !cfg.papers.length) {
   throw new Error("feeds.json must contain a non-empty papers array.");
 }
 
+const topics = Array.isArray(cfg.topics) ? cfg.topics : [];
+
+/* ---------------------------------------------------------------- text */
+
 function decodeEntities(value = "") {
   return String(value)
     .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
-    .replace(/&#x([\da-f]+);/gi, (_, hex) => String.fromCodePoint(parseInt(hex, 16)))
-    .replace(/&#(\d+);/g, (_, dec) => String.fromCodePoint(Number(dec)))
+    .replace(/&#x([\da-f]+);/gi, (_, hex) => safeCodePoint(parseInt(hex, 16)))
+    .replace(/&#(\d+);/g, (_, dec) => safeCodePoint(Number(dec)))
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
     .replace(/&quot;/g, '"')
-    .replace(/&#0?39;|&apos;/g, "'")
+    .replace(/&apos;/g, "'")
+    .replace(/&nbsp;/g, " ")
     .replace(/&amp;/g, "&");
 }
 
+function safeCodePoint(n) {
+  try {
+    return String.fromCodePoint(n);
+  } catch {
+    return "";
+  }
+}
+
 function cleanText(value = "") {
-  return decodeEntities(value)
+  // Decode twice: some feeds double-escape markup inside titles.
+  let text = decodeEntities(value);
+  if (/&(lt|gt|amp|quot|#\d+);/.test(text)) text = decodeEntities(text);
+  return text
     .replace(/<[^>]*>/g, " ")
     .replace(/<[^>]*$/g, " ")
     .replace(/\s+/g, " ")
@@ -36,31 +74,27 @@ function getTag(block, name) {
   const safe = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const match = block.match(
     new RegExp(
-      `<(?:(?:[\\w.-]+):)?${safe}\\b[^>]*>([\\s\\S]*?)<\\/(?:(?:[\\w.-]+):)?${safe}\\s*>`,
+      `<(?:[\\w.-]+:)?${safe}\\b[^>]*>([\\s\\S]*?)<\\/(?:[\\w.-]+:)?${safe}\\s*>`,
       "i"
     )
   );
-
   return match ? cleanText(match[1]) : "";
 }
 
 function getLink(block, base) {
-  const atomLinks = [...block.matchAll(/<link\b([^>]*)\/?\s*>/gi)];
-
-  for (const match of atomLinks) {
+  for (const match of block.matchAll(/<link\b([^>]*?)\/?>/gi)) {
     const attrs = match[1];
     const href = attrs.match(/\bhref=["']([^"']+)["']/i)?.[1];
     const rel = attrs.match(/\brel=["']([^"']+)["']/i)?.[1] || "alternate";
-
-    if (href && (rel === "alternate" || rel === "")) {
+    if (href && rel === "alternate") {
       try {
         return new URL(decodeEntities(href), base).href;
-      } catch {}
+      } catch {
+        /* try next */
+      }
     }
   }
-
   const raw = getTag(block, "link") || getTag(block, "guid");
-
   try {
     return raw ? new URL(raw, base).href : "";
   } catch {
@@ -69,487 +103,682 @@ function getLink(block, base) {
 }
 
 function parseDate(block) {
-  const raw = ["pubDate", "published", "updated", "date"]
-    .map(name => getTag(block, name))
+  const raw = ["pubDate", "published", "updated", "date", "dc:date"]
+    .map(name => getTag(block, name.replace(/^dc:/, "")))
     .find(Boolean);
-
   if (!raw) return null;
-
   const value = Date.parse(raw);
   return Number.isFinite(value) ? value : null;
 }
 
+function canonicalUrl(url) {
+  try {
+    const u = new URL(url);
+    u.hash = "";
+    for (const key of [...u.searchParams.keys()]) {
+      if (/^(utm_|fbclid|gclid|ref$|ref_|source$|cmpid|ocid)/i.test(key)) {
+        u.searchParams.delete(key);
+      }
+    }
+    u.hostname = u.hostname.toLowerCase();
+    let href = u.href;
+    if (href.endsWith("/") && u.pathname !== "/") href = href.slice(0, -1);
+    return href;
+  } catch {
+    return url;
+  }
+}
+
+const normTitle = title =>
+  String(title)
+    .toLowerCase()
+    .replace(/[^\p{L}\p{M}\p{N}\s]/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+/* ----------------------------------------------------------- categories */
+
+const EN = (words) => new RegExp(`\\b(?:${words})\\b`, "i");
+const BN = (words) => new RegExp(`(?:${words})`);
+
 const RULES = [
   [
+    "weather",
+    EN("weather|cyclone|hurricane|typhoon|tornado|heat ?wave|cold ?wave|monsoon|rainfall|downpour|thunderstorm|storm surge|flash flood|flood(?:s|ing)?|landslides?|cloudburst|low pressure|imd|met department|meteorological"),
+    BN("আবহাওয়া|ঘূর্ণিঝড়|বন্যা|বৃষ্টি|তাপপ্রবাহ|শৈত্যপ্রবাহ|নিম্নচাপ|কালবৈশাখী|বজ্রপাত|সতর্কসংকেত|জলোচ্ছ্বাস|মৌসুমী|मौसम|चक्रवात|बाढ़|बारिश|लू|शीतलहर|موسم|سیلاب|بارش|طوفان")
+  ],
+  [
     "entertainment",
-    /entertainment|showbiz|cinema|movie|celebrity|dhallywood|বিনোদন|সিনেমা|চলচ্চিত্র|নাটক|অভিনেতা|অভিনেত্রী|সংগীত|গান|তারকা/i
+    EN("entertainment|showbiz|cinema|movies?|films?|celebrity|dhallywood|bollywood|hollywood|music|drama|actor|actress|box office|web series"),
+    BN("বিনোদন|সিনেমা|চলচ্চিত্র|নাটক|অভিনেতা|অভিনেত্রী|সংগীত|তারকা")
   ],
   [
     "sports",
-    /sports?|cricket|football|tennis|olympic|fifa|icc|match|player|খেলা|ক্রিকেট|ফুটবল|বিশ্বকাপ|ম্যাচ|খেলোয়াড়|খেলোয়াড়|অলিম্পিক|বিপিএল/i
+    EN("sports?|cricket|football|soccer|tennis|olympics?|fifa|icc|bpl|ipl|matches|match|tournament|champions league|world cup|golf|hockey|badminton"),
+    BN("খেলা|ক্রিকেট|ফুটবল|বিশ্বকাপ|ম্যাচ|খেলোয়াড়|অলিম্পিক|বিপিএল")
   ],
   [
     "politics",
-    /politics?|election|parliament|minister|government|opposition|vote|রাজনীতি|নির্বাচন|সংসদ|মন্ত্রী|সরকার|বিরোধী দল|ভোট/i
+    EN("politics?|political|election|polls?|parliament|minister|government|opposition|cabinet|senate|congress|president|prime minister|lawmakers?"),
+    BN("রাজনীতি|নির্বাচন|সংসদ|মন্ত্রী|সরকার|বিরোধী দল|ভোট|দল")
   ],
   [
     "business",
-    /business|economy|economic|bank|finance|market|stock|trade|investment|budget|অর্থনীতি|ব্যবসা|বাণিজ্য|ব্যাংক|শেয়ার|শেয়ার|বাজার|বিনিয়োগ|বিনিয়োগ|বাজেট/i
-  ],
-  [
-    "world",
-    /international|world|global|foreign|united states|usa|uk|india|pakistan|china|russia|middle east|আন্তর্জাতিক|বিশ্ব|বিদেশ|যুক্তরাষ্ট্র|ভারত|পাকিস্তান|চীন|রাশিয়া|রাশিয়া/i
+    EN("business|economy|economic|bank|banking|finance|financial|market|stocks?|shares|trade|investment|budget|inflation|gdp|export|import|tax|taka|rupee"),
+    BN("অর্থনীতি|ব্যবসা|বাণিজ্য|ব্যাংক|শেয়ার|বাজার|বিনিয়োগ|বাজেট|টাকা|মূল্যস্ফীতি")
   ],
   [
     "tech",
-    /technology|tech|science|artificial intelligence|software|smartphone|google|microsoft|apple|প্রযুক্তি|বিজ্ঞান|কৃত্রিম বুদ্ধিমত্তা|মোবাইল|সফটওয়্যার|সফটওয়্যার/i
+    EN("technology|tech|science|artificial intelligence|ai|software|smartphone|google|microsoft|apple|cyber|startup|robot|space|nasa|isro"),
+    BN("প্রযুক্তি|বিজ্ঞান|কৃত্রিম বুদ্ধিমত্তা|মোবাইল|সফটওয়্যার|মহাকাশ")
+  ],
+  [
+    "world",
+    EN("international|world|global|foreign|united states|usa|china|russia|ukraine|gaza|israel|middle east|europe|africa"),
+    BN("আন্তর্জাতিক|বিশ্ব|বিদেশ|যুক্তরাষ্ট্র|চীন|রাশিয়া|ইউক্রেন|গাজা|ইসরায়েল")
   ]
 ];
 
-function categoryOf(url, fallback, title = "") {
-  let path = "";
+function categoryOf(url, title, paper, forced) {
+  if (forced) return forced;
 
+  let path = "";
   try {
     const parsed = new URL(url);
-    path = decodeURIComponent(parsed.pathname + " " + parsed.search);
+    path = decodeURIComponent(parsed.pathname);
   } catch {
-    path = String(url || "");
+    path = "";
   }
 
-  const text = `${path} ${String(title || "")}`
-    .replace(/[-_/]+/g, " ")
-    .toLowerCase();
+  const text = `${path} ${title}`.replace(/[-_/]+/g, " ");
 
-  for (const [category, pattern] of RULES) {
-    if (pattern.test(text)) {
-      return category;
+  for (const [category, en, bn] of RULES) {
+    if (en.test(text) || bn.test(text)) return category;
+  }
+
+  return paper.o === "intl" ? "world" : "national";
+}
+
+/* ------------------------------------------------------------- network */
+
+const gates = new Map();
+
+async function gate(host, gap) {
+  if (!gap) return;
+  const prev = gates.get(host) || Promise.resolve();
+  let release;
+  const next = new Promise(resolve => (release = resolve));
+  gates.set(host, prev.then(() => next));
+  await prev;
+  setTimeout(release, gap);
+}
+
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+function shortError(error) {
+  const msg = String(error?.cause?.code || error?.message || error);
+  return msg.replace(/\s+/g, " ").slice(0, 120);
+}
+
+async function fetchText(url, deadline) {
+  const host = new URL(url).hostname;
+  const isGoogle = host === "news.google.com";
+  let lastError;
+
+  for (let attempt = 0; attempt <= RETRIES; attempt++) {
+    const remaining = deadline - Date.now();
+    if (remaining < 1500) {
+      throw new Error(lastError ? shortError(lastError) : "time budget exhausted");
+    }
+
+    if (isGoogle) await gate(host, GN_GAP_MS);
+
+    try {
+      const response = await fetch(url, {
+        headers: {
+          "user-agent": UA,
+          accept:
+            "application/rss+xml, application/atom+xml, application/xml, text/xml, text/html;q=0.8, */*;q=0.5",
+          "accept-language": "bn,en;q=0.8"
+        },
+        signal: AbortSignal.timeout(Math.min(TIMEOUT_MS, remaining)),
+        redirect: "follow"
+      });
+
+      if (!response.ok) {
+        const err = new Error(`HTTP ${response.status}`);
+        err.retry = response.status === 429 || response.status >= 500;
+        throw err;
+      }
+
+      return { text: await response.text(), url: response.url || url };
+    } catch (error) {
+      lastError = error;
+      const retryable =
+        error.retry === true ||
+        error.name === "TimeoutError" ||
+        error.name === "AbortError" ||
+        error.name === "TypeError";
+      if (!retryable || attempt === RETRIES) break;
+      await sleep(700 * 2 ** attempt + Math.random() * 400);
     }
   }
 
-  return fallback || "national";
+  throw new Error(shortError(lastError));
 }
 
-async function fetchText(url) {
-  const response = await fetch(url, {
-    headers: {
-      "user-agent": UA,
-      accept: "application/rss+xml, application/atom+xml, application/xml, text/xml, text/html;q=0.9, */*;q=0.8"
-    },
-    signal: AbortSignal.timeout(15000),
-    redirect: "follow"
-  });
-
-  if (!response.ok) {
-    throw new Error(`HTTP ${response.status}`);
+async function pool(list, size, worker) {
+  const results = new Array(list.length);
+  let next = 0;
+  async function run() {
+    while (next < list.length) {
+      const index = next++;
+      results[index] = await worker(list[index], index);
+    }
   }
-
-  return {
-    text: await response.text(),
-    url: response.url || url
-  };
+  await Promise.all(Array.from({ length: Math.min(size, list.length) }, run));
+  return results;
 }
 
-function discoverFeedUrl(html, homepage) {
-  const links = [...html.matchAll(/<link\b[^>]*>/gi)]
-    .map(match => match[0]);
+/* --------------------------------------------------------------- parse */
 
-  for (const tag of links) {
+function isFeedDocument(text) {
+  const head = text.replace(/^﻿/, "").slice(0, 4000);
+  return /<(rss|feed|rdf:RDF)\b/i.test(head);
+}
+
+function discoverFeedUrls(html, homepage) {
+  const found = [];
+  for (const match of html.matchAll(/<link\b[^>]*>/gi)) {
+    const tag = match[0];
     const rel = tag.match(/\brel=["']([^"']+)["']/i)?.[1] || "";
     const type = tag.match(/\btype=["']([^"']+)["']/i)?.[1] || "";
     const href = tag.match(/\bhref=["']([^"']+)["']/i)?.[1];
-
-    if (
-      href &&
-      /alternate/i.test(rel) &&
-      /(rss|atom|xml)/i.test(type)
-    ) {
+    if (href && /alternate/i.test(rel) && /(rss|atom|xml)/i.test(type)) {
       try {
-        return new URL(decodeEntities(href), homepage).href;
-      } catch {}
-    }
-  }
-
-  return null;
-}
-
-function parseFeed(xml, paper, feedUrl) {
-  const blocks = xml.match(
-    /<(item|entry)\b[\s\S]*?<\/\1\s*>/gi
-  ) || [];
-
-  if (!blocks.length) {
-    throw new Error("Feed returned no RSS item/Atom entry blocks.");
-  }
-
-  const items = blocks.slice(0, 80).map(block => {
-  const title = getTag(block, "title");
-  const link = getLink(block, feedUrl);
-  const published = parseDate(block);
-
-  if (!title || !link || !published) return null;
-
-  try {
-    if (!/^https?:$/i.test(new URL(link).protocol)) {
-      return null;
-    }
-  } catch {
-    return null;
-  }
-
-  if (
-    published < now - WEEK ||
-    published > now + MAX_FUTURE
-  ) {
-    return null;
-  }
-
- return {
-  t: title,
-  l: link,
-  s: paper.n,
-  c: categoryOf(link, paper.c, title),
-  d: published
-};
-}).filter(Boolean);
-
-if (!items.length) {
-  throw new Error(
-    "Feed has no valid recent news items."
-  );
-}
-
-return items;
-}
-
-async function grab(paper) {
-  const candidates = Array.isArray(paper.fs)
-  ? [...paper.fs]
-  : paper.f
-    ? [paper.f]
-    : [];
-  let lastError = "No feed URL available.";
-
-  async function tryCandidates() {
-    for (const feedUrl of [...new Set(candidates)]) {
-      try {
-        const result = await fetchText(feedUrl);
-
-        const items = parseFeed(
-          result.text,
-          paper,
-          result.url || feedUrl
-        );
-
-        return {
-  paper,
-  ok: true,
-  feed: result.url || feedUrl,
-  feedType: "native",
-  items,
-  error: ""
-};
-      } catch (error) {
-        lastError =
-          `${feedUrl}: ${String(error.message || error)}`;
+        found.push(new URL(decodeEntities(href), homepage).href);
+      } catch {
+        /* ignore */
       }
     }
-
-    return null;
   }
-
-  const firstAttempt = await tryCandidates();
-
-  if (firstAttempt) return firstAttempt;
-
-  // Try the publisher's own RSS/Atom autodiscovery.
-  try {
-    const home = await fetchText(paper.h);
-
-    const discovered = discoverFeedUrl(
-      home.text,
-      home.url || paper.h
-    );
-
-    if (discovered && !candidates.includes(discovered)) {
-      candidates.push(discovered);
-    }
-  } catch (error) {
-    lastError +=
-      `; homepage discovery failed: ${String(error.message || error)}`;
-  }
-
-  const fallbackAttempt = await tryCandidates();
-
-  if (fallbackAttempt) return fallbackAttempt;
-
-  // Google News RSS fallback for publishers
-  // whose native RSS feeds are blocked or unavailable.
-  try {
-    const domain = new URL(paper.h).hostname.replace(/^www\./, "");
-
-    const googleFeed = new URL(
-      "https://news.google.com/rss/search"
-    );
-
-    googleFeed.searchParams.set(
-      "q",
-      `site:${domain} when:7d`
-    );
-
-    googleFeed.searchParams.set("hl", "bn");
-    googleFeed.searchParams.set("gl", "BD");
-    googleFeed.searchParams.set("ceid", "BD:bn");
-
-    const result = await fetchText(googleFeed.href);
-
-    const items = parseFeed(
-      result.text,
-      paper,
-      result.url || googleFeed.href
-    );
-
-    return {
-  paper,
-  ok: true,
-  feed: result.url || googleFeed.href,
-  feedType: "google-news",
-  items,
-  error: ""
-};
-    
-  } catch (error) {
-    lastError +=
-      `; Google News fallback failed: ${String(error.message || error)}`;
-  }
-
-
-  return {
-  paper,
-  ok: false,
-  feed: candidates[0] || "",
-  feedType: "failed",
-  items: [],
-  error: lastError
-};
+  return [...new Set(found)].slice(0, 3);
 }
 
-let previous = [];
+function parseFeed(xml, paper, feedUrl, opts = {}) {
+  if (!isFeedDocument(xml)) {
+    throw new Error("not an RSS/Atom document");
+  }
+
+  const blocks = xml.match(/<(item|entry)\b[\s\S]*?<\/\1\s*>/gi) || [];
+  if (!blocks.length) throw new Error("feed has no items");
+
+  const region = opts.region || paper.r;
+  const items = [];
+
+  for (const block of blocks.slice(0, MAX_PER_FEED * 2)) {
+    let title = getTag(block, "title");
+    const link = getLink(block, feedUrl);
+    let published = parseDate(block);
+    if (!title || !link || !published) continue;
+
+    try {
+      if (!/^https?:$/i.test(new URL(link).protocol)) continue;
+    } catch {
+      continue;
+    }
+
+    if (published < now - WEEK || published > now + MAX_FUTURE) continue;
+    if (published > now) published = now;
+
+    let publisher = paper.n;
+
+    if (opts.googleTopic) {
+      // Google News titles end with " - Publisher".
+      const source = getTag(block, "source");
+      if (source) {
+        publisher = source;
+        const suffix = ` - ${source}`;
+        if (title.endsWith(suffix)) title = title.slice(0, -suffix.length).trim();
+      } else {
+        const cut = title.lastIndexOf(" - ");
+        if (cut > 20) {
+          publisher = title.slice(cut + 3).trim();
+          title = title.slice(0, cut).trim();
+        }
+      }
+    } else if (opts.googleSite) {
+      const cut = title.lastIndexOf(" - ");
+      if (cut > 20 && title.length - cut < 60) title = title.slice(0, cut).trim();
+    }
+
+    if (!title || !publisher) continue;
+
+    items.push({
+      t: title,
+      l: link,
+      s: publisher,
+      c: categoryOf(link, title, paper, opts.category),
+      d: published,
+      o: paper.o,
+      r: region,
+      g: paper.g
+    });
+
+    if (items.length >= MAX_PER_FEED) break;
+  }
+
+  if (!items.length) throw new Error("no valid items from the last 7 days");
+  return items;
+}
+
+function googleFeedUrl(query, lang, country) {
+  const hl = { bn: "bn", hi: "hi", ur: "ur" }[lang] || "en";
+  const gl = country;
+  const url = new URL("https://news.google.com/rss/search");
+  url.searchParams.set("q", `${query} when:7d`);
+  url.searchParams.set("hl", hl);
+  url.searchParams.set("gl", gl);
+  url.searchParams.set("ceid", `${gl}:${hl}`);
+  return url.href;
+}
+
+const GL_COUNTRY = { bd: "BD", in: "IN", pk: "PK", intl: "US" };
+
+/* ---------------------------------------------------- per-publisher job */
+
+function feedEntries(paper, remembered) {
+  const raw = Array.isArray(paper.fs) ? paper.fs : paper.f ? [paper.f] : [];
+  const entries = raw.map(f => (typeof f === "string" ? { u: f } : f));
+  const multi = entries.some(e => e.r);
+
+  if (!multi && remembered && !entries.some(e => e.u === remembered)) {
+    entries.unshift({ u: remembered });
+  } else if (!multi && remembered) {
+    entries.sort((a, b) => (b.u === remembered) - (a.u === remembered));
+  }
+
+  return { entries, multi };
+}
+
+async function grab(paper, rememberedFeed) {
+  const { entries, multi } = feedEntries(paper, rememberedFeed);
+  const errors = [];
+  const deadline = Date.now() + PAPER_BUDGET_MS;
+
+  const tryEntry = async entry => {
+    const result = await fetchText(entry.u, deadline);
+    const items = parseFeed(result.text, paper, result.url || entry.u, {
+      region: entry.r
+    });
+    return { feed: result.url || entry.u, items };
+  };
+
+  const done = (feedType, feed, items) => ({
+    paper,
+    ok: true,
+    feed,
+    feedType,
+    items,
+    error: ""
+  });
+
+  // 1. Explicit feeds. Region-split feeds (e.g. BBC) are all collected.
+  if (multi) {
+    const settled = await Promise.allSettled(entries.map(tryEntry));
+    const good = settled.filter(s => s.status === "fulfilled").map(s => s.value);
+    settled.forEach((s, i) => {
+      if (s.status === "rejected") errors.push(`${entries[i].u}: ${shortError(s.reason)}`);
+    });
+    if (good.length) return done("native", good[0].feed, good.flatMap(g => g.items));
+  } else {
+    for (const entry of entries) {
+      try {
+        const g = await tryEntry(entry);
+        return done("native", g.feed, g.items);
+      } catch (error) {
+        errors.push(`${entry.u}: ${shortError(error)}`);
+      }
+    }
+  }
+
+  // 2. RSS/Atom autodiscovery from the publisher homepage.
+  try {
+    const home = await fetchText(paper.h, deadline);
+    const known = new Set(entries.map(e => e.u));
+    for (const url of discoverFeedUrls(home.text, home.url || paper.h)) {
+      if (known.has(url)) continue;
+      try {
+        const g = await tryEntry({ u: url });
+        return done("native", g.feed, g.items);
+      } catch (error) {
+        errors.push(`${url}: ${shortError(error)}`);
+      }
+    }
+  } catch (error) {
+    errors.push(`homepage: ${shortError(error)}`);
+  }
+
+  // 3. Google News RSS fallback for publishers without a usable feed.
+  try {
+    const domain = new URL(paper.h).hostname.replace(/^www\./, "");
+    const path = new URL(paper.h).pathname.replace(/\/$/, "");
+    const query = `site:${domain}${path}`;
+    const feedUrl = googleFeedUrl(query, paper.g, GL_COUNTRY[paper.o] || "US");
+    const result = await fetchText(feedUrl, Date.now() + 20000);
+    const items = parseFeed(result.text, paper, result.url || feedUrl, {
+      googleSite: true
+    });
+    return done("google-news", feedUrl, items);
+  } catch (error) {
+    errors.push(`google-news: ${shortError(error)}`);
+  }
+
+  return {
+    paper,
+    ok: false,
+    feed: entries[0]?.u || "",
+    feedType: "failed",
+    items: [],
+    error: errors.join("; ").slice(0, 300)
+  };
+}
+
+async function grabTopic(topic) {
+  const url = googleFeedUrl(topic.q, topic.g || "en", GL_COUNTRY[topic.o] || "US");
+  const paper = { n: topic.n, h: "https://news.google.com", o: topic.o, r: topic.r, g: topic.g || "en" };
+  try {
+    const result = await fetchText(url, Date.now() + 25000);
+    const items = parseFeed(result.text, paper, result.url || url, {
+      googleTopic: true,
+      category: topic.c || "weather"
+    });
+    return { topic, ok: true, items, error: "" };
+  } catch (error) {
+    return { topic, ok: false, items: [], error: shortError(error) };
+  }
+}
+
+/* ------------------------------------------------------------ previous */
+
+let previousItems = [];
+let previousSources = new Map();
 
 if (fs.existsSync(OUT)) {
   try {
-    const oldData = JSON.parse(fs.readFileSync(OUT, "utf8"));
-
-    previous = Array.isArray(oldData.items)
-      ? oldData.items
-      : [];
+    const old = JSON.parse(fs.readFileSync(OUT, "utf8"));
+    previousItems = Array.isArray(old.items) ? old.items : [];
+    for (const source of Array.isArray(old.sources) ? old.sources : []) {
+      previousSources.set(source.n, {
+        ...source,
+        lastOk: source.lastOk || (source.ok ? old.updated : null)
+      });
+    }
   } catch (error) {
-    console.warn(
-      "Previous news JSON could not be parsed:",
-      error.message
-    );
+    console.warn("Previous news JSON could not be parsed:", error.message);
   }
 }
 
-const results = await Promise.all(cfg.papers.map(grab));
+/* ----------------------------------------------------------------- run */
 
-const successfulResults = results.filter(
-  result => result.ok && result.items.length > 0
-);
+console.log(`Fetching ${cfg.papers.length} publishers and ${topics.length} topics (concurrency ${CONCURRENCY})`);
 
-const successfulPublishers = new Set(
-  successfulResults.map(result => result.paper.n)
-);
+const results = await pool(cfg.papers, CONCURRENCY, paper => {
+  const remembered = previousSources.get(paper.n);
+  return grab(
+    paper,
+    remembered?.feedType === "native" ? remembered.feed : ""
+  );
+});
 
-const freshItems = successfulResults.flatMap(
-  result => result.items
-);
+const topicResults = await pool(topics, 3, grabTopic);
 
-for (const result of results) {
-  if (result.ok) {
-    console.log(
-      "OK  ",
-      result.paper.n,
-      result.items.length,
-      result.feed
-    );
-  } else {
-    console.log(
-      "FAIL",
-      result.paper.n,
-      result.error
-    );
-  }
-}
+const okResults = results.filter(r => r.ok && r.items.length);
+const failedResults = results.filter(r => !r.ok);
+const topicOk = topicResults.filter(r => r.ok);
+const freshItems = [...okResults.flatMap(r => r.items), ...topicOk.flatMap(r => r.items)];
 
-// Never replace the previous database with an incomplete result.
-const uniqueFreshCount = new Set(
-  freshItems.map(item => item.l)
-).size;
-
-if (
-  successfulPublishers.size < 15 ||
-  uniqueFreshCount < 50
-) {
-  throw new Error(
-    `Minimum coverage not met: ${
-      successfulPublishers.size
-    } publishers and ${
-      uniqueFreshCount
-    } unique fresh stories. Need at least 15 publishers and 50 stories. Previous database was preserved.`
+for (const r of results) {
+  console.log(
+    r.ok ? "OK  " : "FAIL",
+    r.paper.n,
+    r.ok ? `${r.items.length} items [${r.feedType}] ${r.feed}` : r.error
   );
 }
+for (const r of topicResults) {
+  console.log(r.ok ? "OK  " : "FAIL", `topic ${r.topic.id}`, r.ok ? `${r.items.length} items` : r.error);
+}
 
-const byLink = new Map();
+const uniqueFresh = new Set(freshItems.map(i => canonicalUrl(i.l))).size;
 
-for (const item of previous) {
+console.log("");
+console.log(`Publishers OK: ${okResults.length}, failed: ${failedResults.length}`);
+console.log(`Topics OK: ${topicOk.length}/${topicResults.length}`);
+console.log(`Unique fresh stories: ${uniqueFresh}`);
+
+if (okResults.length < MIN_PUBLISHERS || uniqueFresh < MIN_STORIES) {
+  // Never replace a good database with a poor result.
+  const message = `Coverage too low (${okResults.length} publishers, ${uniqueFresh} stories; need ${MIN_PUBLISHERS}/${MIN_STORIES}). Previous database kept.`;
+  console.log(`::warning::${message}`);
+  console.log(message);
+  writeSummary(`### News update skipped\n\n${message}\n`);
+  process.exit(0);
+}
+
+/* --------------------------------------------------------------- merge */
+
+const configByName = new Map(cfg.papers.map(p => [p.n, p]));
+const byKey = new Map();
+const seenTitle = new Set();
+
+function consider(item, preferNew) {
   const timestamp = Number(item.d);
+  if (!item.l || !item.t || !Number.isFinite(timestamp)) return;
+  if (timestamp < now - WEEK || timestamp > now + MAX_FUTURE) return;
 
-  if (
-    item.l &&
-    Number.isFinite(timestamp) &&
-    timestamp >= now - WEEK &&
-    timestamp <= now + MAX_FUTURE
-  ) {
-    byLink.set(item.l, {
-      ...item,
-      d: timestamp
-    });
+  const paper = configByName.get(item.s);
+  const entry = {
+    ...item,
+    d: timestamp,
+    o: item.o || paper?.o || "intl",
+    r: item.r || paper?.r || "global",
+    g: item.g || paper?.g || "en"
+  };
+  delete entry.k;
+
+  const key = canonicalUrl(entry.l);
+  const existing = byKey.get(key);
+  if (existing) {
+    if (!preferNew) return;
+    // Same story from a region-specific and a global feed: keep the region.
+    if (entry.r === "global" && existing.r !== "global") return;
   }
+  byKey.set(key, entry);
 }
 
-for (const item of freshItems) {
-  byLink.set(item.l, item);
+for (const item of previousItems) consider(item, false);
+for (const item of freshItems) consider(item, true);
+
+// Remove the same story from the same publisher when it came through
+// different URLs or different feeds (e.g. regional BBC feeds).
+let merged = [...byKey.values()].sort((a, b) => b.d - a.d);
+const deduped = [];
+
+for (const item of merged) {
+  const key = `${item.s}|${normTitle(item.t)}`;
+  if (seenTitle.has(key)) continue;
+  seenTitle.add(key);
+  deduped.push(item);
 }
 
-const items = [...byLink.values()]
-  .filter(item =>
-    Number.isFinite(Number(item.d)) &&
-    Number(item.d) >= now - WEEK &&
-    Number(item.d) <= now + MAX_FUTURE
-  )
-  .sort((a, b) => Number(b.d) - Number(a.d));
+const perPublisher = new Map();
+const items = [];
 
-// Prepare status for every newspaper.
-const grouped = new Map();
-
-for (const paper of cfg.papers) {
-  if (!grouped.has(paper.n)) {
-    const configuredFeeds = Array.isArray(paper.fs)
-      ? paper.fs.length
-      : paper.f
-        ? 1
-        : 0;
-
-    grouped.set(paper.n, {
-      n: paper.n,
-      h: paper.h,
-      feedCount: configuredFeeds,
-      successCount: 0,
-      feedType: "failed",
-      ok: false,
-      active: false,
-      itemCount: 0
-    });
-  }
+for (const item of deduped) {
+  const count = perPublisher.get(item.s) || 0;
+  if (count >= MAX_PER_PUBLISHER) continue;
+  perPublisher.set(item.s, count + 1);
+  items.push(item);
+  if (items.length >= MAX_TOTAL) break;
 }
 
-for (const result of results) {
-  const source = grouped.get(result.paper.n);
+/* ------------------------------------------------------------- sources */
 
-  if (!source) continue;
+const itemCounts = new Map();
+for (const item of items) itemCounts.set(item.s, (itemCounts.get(item.s) || 0) + 1);
+
+const sources = results.map(result => {
+  const paper = result.paper;
+  const prev = previousSources.get(paper.n);
+  const feedCount = Array.isArray(paper.fs) ? paper.fs.length : paper.f ? 1 : 0;
+
+  let state;
+  let lastOk = prev?.lastOk || null;
+  let fails = prev?.fails || 0;
 
   if (result.ok) {
-    source.successCount++;
-    source.feedType = result.feedType || "native";
-    source.ok = true;
-    source.active = true;
+    state = "active";
+    lastOk = new Date().toISOString();
+    fails = 0;
+  } else {
+    fails += 1;
+    state =
+      lastOk && now - Date.parse(lastOk) < OFFLINE_AFTER ? "failed" : "offline";
   }
-}
 
-for (const item of items) {
-  const source = grouped.get(item.s);
+  const source = {
+    n: paper.n,
+    h: paper.h,
+    o: paper.o,
+    g: paper.g,
+    r: paper.r,
+    feedCount,
+    feedType: result.feedType,
+    feed: result.ok ? result.feed : "",
+    ok: result.ok,
+    state,
+    itemCount: itemCounts.get(paper.n) || 0,
+    lastOk,
+    fails
+  };
 
-  if (source) {
-    source.itemCount++;
-  }
-}
+  if (!result.ok) source.error = result.error;
+  return source;
+});
 
-const sources = [...grouped.values()];
+const count = state => sources.filter(s => s.state === state).length;
+const byCountry = {};
+for (const item of items) byCountry[item.o] = (byCountry[item.o] || 0) + 1;
 
-// Group similar headlines across newspapers.
-const tokens = title => new Set(
-  title.toLowerCase()
-    .replace(/[^\p{L}\p{M}\p{N}\s]/gu, " ")
-    .split(/\s+/)
-    .filter(word => word.length > 2)
-);
+const summary = {
+  totalItems: items.length,
+  configuredPublishers: sources.length,
+  successfulPublishers: count("active"),
+  activePublishers: count("active"),
+  failedPublishers: count("failed"),
+  offlinePublishers: count("offline"),
+  successfulFeeds: okResults.length + topicOk.length,
+  failedFeeds: failedResults.length + (topicResults.length - topicOk.length),
+  nativeFeeds: sources.filter(s => s.feedType === "native").length,
+  googleNewsFeeds: sources.filter(s => s.feedType === "google-news").length,
+  topics: { ok: topicOk.length, total: topicResults.length },
+  weatherItems: items.filter(i => i.c === "weather").length,
+  itemsByCountry: byCountry
+};
+
+/* ----------------------------------------------- group similar stories */
+
+const STOP = new Set(["the", "and", "for", "with", "from", "that", "this", "has", "have", "will", "are", "was", "its", "after", "over", "says", "say", "new"]);
+
+const tokens = title =>
+  new Set(
+    title
+      .toLowerCase()
+      .replace(/[^\p{L}\p{M}\p{N}\s]/gu, " ")
+      .split(/\s+/)
+      .filter(word => word.length > 2 && !STOP.has(word))
+  );
 
 const representatives = [];
+const index = new Map();
 
 for (const item of items) {
   const words = tokens(item.t);
+  const hits = new Map();
+
+  for (const word of words) {
+    const posting = index.get(word);
+    if (!posting || posting.length > 400) continue;
+    for (const rep of posting) hits.set(rep, (hits.get(rep) || 0) + 1);
+  }
+
   let bestIndex = -1;
   let bestScore = 0;
 
-  representatives.forEach((representative, index) => {
-    let intersection = 0;
-
-    words.forEach(word => {
-      if (representative.has(word)) intersection++;
-    });
-
-    const score =
-      intersection /
-      (words.size + representative.size - intersection || 1);
-
-    if (intersection >= 3 && score > bestScore) {
+  for (const [rep, intersection] of hits) {
+    if (intersection < 3) continue;
+    const score = intersection / (words.size + representatives[rep].size - intersection || 1);
+    if (score > bestScore) {
       bestScore = score;
-      bestIndex = index;
+      bestIndex = rep;
     }
-  });
+  }
 
   if (bestScore >= 0.34) {
     item.k = bestIndex;
   } else {
     item.k = representatives.length;
     representatives.push(words);
+    for (const word of words) {
+      if (!index.has(word)) index.set(word, []);
+      index.get(word).push(item.k);
+    }
   }
 }
 
-fs.mkdirSync("docs/data", { recursive: true });
+/* --------------------------------------------------------------- write */
 
-fs.writeFileSync(
-  OUT,
-  JSON.stringify(
-    {
-      updated: new Date().toISOString(),
+fs.mkdirSync(OUT.replace(/[^/]+$/, "") || ".", { recursive: true });
 
-      summary: {
-        totalItems: items.length,
-        configuredPublishers: sources.length,
-        successfulPublishers: successfulPublishers.size,
-        successfulFeeds: successfulResults.length,
-        failedFeeds: results.length - successfulResults.length
-      },
+const body =
+  `{"updated":${JSON.stringify(new Date().toISOString())},\n` +
+  `"summary":${JSON.stringify(summary)},\n` +
+  `"sources":[\n${sources.map(s => JSON.stringify(s)).join(",\n")}\n],\n` +
+  `"items":[\n${items.map(i => JSON.stringify(i)).join(",\n")}\n]}\n`;
 
-      sources,
-      items
-    },
-    null,
-    2
-  ) + "\n"
-);
+const tmp = `${OUT}.tmp`;
+fs.writeFileSync(tmp, body);
+JSON.parse(fs.readFileSync(tmp, "utf8")); // never publish broken JSON
+fs.renameSync(tmp, OUT);
 
-console.log("মোট খবর:", items.length);
-console.log(
-  "সক্রিয় সংবাদমাধ্যম:",
-  successfulPublishers.size,
-  "/",
-  sources.length
-);
-console.log(
-  "সফল ফিড:",
-  successfulResults.length,
-  "/",
-  results.length
+console.log("");
+console.log(`Stories: ${items.length} (weather: ${summary.weatherItems})`);
+console.log(`Publishers active/failed/offline: ${summary.activePublishers}/${summary.failedPublishers}/${summary.offlinePublishers} of ${sources.length}`);
+console.log(`Feeds OK/failed: ${summary.successfulFeeds}/${summary.failedFeeds}`);
+console.log(`File size: ${(body.length / 1024).toFixed(0)} KB, took ${((Date.now() - startedAt) / 1000).toFixed(0)}s`);
+
+function writeSummary(markdown) {
+  if (process.env.GITHUB_STEP_SUMMARY) {
+    fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, markdown);
+  }
+}
+
+const failedList = sources
+  .filter(s => !s.ok)
+  .slice(0, 60)
+  .map(s => `| ${s.n.replace(/\|/g, "/")} | ${s.state} | ${String(s.error || "").replace(/\|/g, "/").slice(0, 110)} |`)
+  .join("\n");
+
+writeSummary(
+  `### News update\n\n` +
+    `| Metric | Value |\n|---|---|\n` +
+    `| Stories | ${items.length} |\n` +
+    `| Weather stories | ${summary.weatherItems} |\n` +
+    `| Publishers active | ${summary.activePublishers} / ${sources.length} |\n` +
+    `| Failed (recent) | ${summary.failedPublishers} |\n` +
+    `| Offline | ${summary.offlinePublishers} |\n` +
+    `| Native feeds | ${summary.nativeFeeds} |\n` +
+    `| Google News fallback | ${summary.googleNewsFeeds} |\n` +
+    `| Topic feeds OK | ${topicOk.length} / ${topicResults.length} |\n\n` +
+    (failedList ? `#### Failing publishers\n\n| Publisher | State | Error |\n|---|---|---|\n${failedList}\n` : "")
 );
