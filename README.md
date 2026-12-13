@@ -1,73 +1,69 @@
-
 # AllIn1News
 
-A bilingual Bengali and English news aggregator.
+A bilingual (Bengali and English) news aggregator. It shows headlines, the publisher name, the publication time and a link to the original story. It never copies full articles.
 
 ## Features
 
-- Bengali and English interface
-- Light and dark themes
-- Search news by headline
-- Category filtering
-- Latest and trending news
-- 24-hour and 7-day filters
-- Newspaper directory
-- Automatic RSS news updates
-- Responsive mobile-friendly design
+- Default feed: Bangladesh. Menu: Bangladesh, India, Pakistan, International, Regional (South Asia, Asia-Pacific, Middle East, Europe, Africa, Americas)
+- The chosen country or region is remembered after a reload and is not changed by the language switch
+- Categories including Weather (cyclone, flood, rainfall, heatwave and warning news; this is news only, not a live forecast)
+- Search, Saved stories (kept even after a story leaves the 7-day feed), sorting and compact view
+- Light and dark themes, Bengali and English interface
+- News directory with active, failing and offline publishers, filtered by country
+- Automatic updates every 30 minutes with GitHub Actions
 
-## Project Structure
+## Structure
 
 ```text
-allin1news/
-├── .github/
-│   └── workflows/
-│       └── update-news.yml
-├── docs/
-│   ├── index.html
-│   └── data/
-│       └── news.json
-├── scripts/
-│   └── fetch.mjs
-└── feeds.json
+.github/workflows/update-news.yml   schedule, push and manual trigger
+docs/index.html                     the website (GitHub Pages)
+docs/data/news.json                 generated news data
+docs/logo-light.png, logo-dark.png, favicon.png, apple-touch-icon.png
+scripts/fetch.mjs                   news fetcher
+scripts/validate-feeds.mjs          feed list and live feed validator
+scripts/validate-data.mjs           checks the generated data
+feeds.json                          publishers and weather topics
 ```
 
-## GitHub Pages Setup
+## GitHub Pages
 
-1. Open Settings → Pages.
-2. Select Deploy from a branch.
-3. Select branch `main`.
-4. Select folder `/docs`.
-5. Save.
+Settings, Pages, Deploy from a branch, branch `main`, folder `/docs`.
 
-## Automatic News Updates
+## How updates work
 
-GitHub Actions runs the news fetcher every 30 minutes.
+The workflow runs every 30 minutes (`7,37 * * * *`), on every push to `main` (except pushes that only change `docs/data/news.json`), and manually from Actions, Update AllIn1News, Run workflow. Only one run happens at a time.
 
-The system attempts to collect news using:
+For each publisher the fetcher tries, in order:
 
-1. Publisher-provided RSS or Atom feeds.
-2. RSS/Atom autodiscovery from publisher websites.
-3. Google News RSS fallback when native feeds are unavailable.
+1. The publisher's own RSS, Atom or RDF feed (`fs` in `feeds.json`). The last working feed is tried first.
+2. RSS autodiscovery from the publisher homepage.
+3. Google News RSS (`site:` search) as the fallback.
 
-News is filtered by publication date and duplicate article URLs.
+Every response must really be an RSS, Atom or RDF document with items, otherwise it counts as a failure. Requests use a timeout, one retry for temporary errors (timeouts, 429, 5xx), at most 12 requests in parallel, a time budget per publisher and a gentle rate for Google News. A slow or broken source cannot block the run.
 
-The workflow validates the generated news database before committing it.
+Weather news comes from `topics` in `feeds.json` (Google News RSS searches per country and region) and from weather keywords in normal feeds.
 
-You can also run it manually:
+The same story from the same publisher is stored once (links are compared without tracking parameters, and titles are compared too). Stories are kept for 7 days. If too few publishers answer, the previous `news.json` is kept and the run only shows a warning.
 
-Actions → Update AllIn1News → Run workflow.
+Each run writes a summary (active, failed, offline publishers, failing publisher list) to the Actions run page.
 
-## Adding a Newspaper
+## Feed validation
 
-Edit `feeds.json` and add a newspaper entry using the existing format.
+`node scripts/validate-feeds.mjs` checks `feeds.json` (duplicates, URLs, country and region values). It also runs in the workflow.
 
-Use `fs` for multiple RSS feed URLs:
+`node scripts/validate-feeds.mjs --live` downloads every explicit feed URL and checks that it is real RSS/Atom/RDF with items. Add `--prune` to remove URLs that fail. In GitHub you can run it from Actions with the option "Also download every configured feed", and the report is attached to the run.
 
-- `n`: Newspaper name.
-- `h`: Newspaper homepage.
-- `fs`: Array of RSS or Atom feed URLs.
+## Adding a publisher
 
-The Source Directory displays the configured feed count and whether the newspaper is using Native RSS, Google News fallback, or is offline.
-## Important
+Add an entry to `papers` in `feeds.json`:
 
-The interface supports Bengali and English. Original news headlines remain in the language supplied by their publishers.
+```json
+{ "n": "Name", "h": "https://example.com", "o": "bd", "g": "en", "r": "south-asia", "fs": ["https://example.com/feed"] }
+```
+
+- `o` country: `bd`, `in`, `pk` or `intl`
+- `g` language code, `r` region: `south-asia`, `asia-pacific`, `middle-east`, `europe`, `africa`, `americas` or `global`
+- `fs` is optional. A list of strings means alternatives (the first working one is used). A list of `{ "u": "...", "r": "europe" }` objects means region-specific feeds that are all collected.
+- Without `fs` the fetcher uses autodiscovery and then Google News.
+
+Only add publishers that really exist, and respect their terms of use.
