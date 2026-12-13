@@ -15,7 +15,8 @@ const CONCURRENCY = Number(process.env.FETCH_CONCURRENCY || 12);
 const PAPER_BUDGET_MS = Number(process.env.PAPER_BUDGET_MS || 40000);
 const MIN_PUBLISHERS = Number(process.env.MIN_PUBLISHERS || 15);
 const MIN_STORIES = Number(process.env.MIN_STORIES || 50);
-const GN_GAP_MS = Number(process.env.GN_GAP_MS ?? 300);
+const GN_GAP_MS = Number(process.env.GN_GAP_MS ?? 1000);
+const GN_RETRIES = Number(process.env.GN_RETRIES ?? 3);
 
 const WEEK = 7 * 24 * 60 * 60 * 1000;
 const OFFLINE_AFTER = 48 * 60 * 60 * 1000;
@@ -23,8 +24,9 @@ const MAX_FUTURE = 60 * 60 * 1000;
 const MAX_PER_FEED = 40;
 const MAX_PER_PUBLISHER = 120;
 const MAX_TOTAL = 7000;
+// Many news sites answer 403 to unknown bots, so the request looks like a normal browser.
 const UA =
-  "Mozilla/5.0 (compatible; AllIn1NewsBot/3.0; +https://github.com/sarkersayedofficial-bd/allin1news)";
+  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 AllIn1NewsReader/3.0";
 
 const now = Date.now();
 const startedAt = Date.now();
@@ -35,6 +37,29 @@ if (!Array.isArray(cfg.papers) || !cfg.papers.length) {
 }
 
 const topics = Array.isArray(cfg.topics) ? cfg.topics : [];
+
+const hostOf = value => {
+  try {
+    return new URL(value).hostname.replace(/^www\./, "").toLowerCase();
+  } catch {
+    return "";
+  }
+};
+const paperHosts = cfg.papers.map(paper => ({ paper, host: hostOf(paper.h) }));
+const paperNames = new Map(
+  cfg.papers.map(paper => [paper.n.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ""), paper])
+);
+
+function matchPaper(sourceUrl, name) {
+  const host = hostOf(sourceUrl);
+  if (host) {
+    const hit = paperHosts.find(
+      entry => entry.host && (host === entry.host || host.endsWith("." + entry.host))
+    );
+    if (hit) return hit.paper;
+  }
+  return paperNames.get(String(name || "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "")) || null;
+}
 
 /* ---------------------------------------------------------------- text */
 
@@ -224,14 +249,19 @@ async function fetchText(url, deadline) {
   const host = new URL(url).hostname;
   const isGoogle = host === "news.google.com";
   let lastError;
+  const maxRetries = isGoogle ? GN_RETRIES : RETRIES;
 
-  for (let attempt = 0; attempt <= RETRIES; attempt++) {
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    if (isGoogle) {
+      await gate(host, GN_GAP_MS);
+      // Waiting in the Google News queue must not use up the request budget.
+      deadline = Math.max(deadline, Date.now() + TIMEOUT_MS + 2000);
+    }
+
     const remaining = deadline - Date.now();
     if (remaining < 1500) {
       throw new Error(lastError ? shortError(lastError) : "time budget exhausted");
     }
-
-    if (isGoogle) await gate(host, GN_GAP_MS);
 
     try {
       const response = await fetch(url, {
@@ -239,7 +269,7 @@ async function fetchText(url, deadline) {
           "user-agent": UA,
           accept:
             "application/rss+xml, application/atom+xml, application/xml, text/xml, text/html;q=0.8, */*;q=0.5",
-          "accept-language": "bn,en;q=0.8"
+          "accept-language": "bn-BD,bn;q=0.9,en;q=0.8"
         },
         signal: AbortSignal.timeout(Math.min(TIMEOUT_MS, remaining)),
         redirect: "follow"
@@ -259,8 +289,9 @@ async function fetchText(url, deadline) {
         error.name === "TimeoutError" ||
         error.name === "AbortError" ||
         error.name === "TypeError";
-      if (!retryable || attempt === RETRIES) break;
-      await sleep(700 * 2 ** attempt + Math.random() * 400);
+      if (!retryable || attempt === maxRetries) break;
+      const rateLimited = /429/.test(String(error.message));
+      await sleep((rateLimited ? 4000 : 700) * 2 ** attempt + Math.random() * 400);
     }
   }
 
@@ -332,14 +363,30 @@ function parseFeed(xml, paper, feedUrl, opts = {}) {
     if (published > now) published = now;
 
     let publisher = paper.n;
+    let country = paper.o;
+    let language = paper.g;
 
     if (opts.googleTopic) {
       // Google News titles end with " - Publisher".
       const source = getTag(block, "source");
+      const sourceUrl = block.match(/<source\b[^>]*\burl=["']([^"']+)["']/i)?.[1] || "";
+      const known = matchPaper(sourceUrl, source);
+
+      if (opts.topicStrict && !known) continue; // Bangladesh/India/Pakistan topics: only publishers of that country
+      if (opts.topicStrict && known.o !== paper.o) continue;
+      if (known) {
+        country = known.o;
+        language = known.g;
+      }
+
       if (source) {
-        publisher = source;
+        publisher = known ? known.n : source;
         const suffix = ` - ${source}`;
         if (title.endsWith(suffix)) title = title.slice(0, -suffix.length).trim();
+      } else if (known) {
+        publisher = known.n;
+        const cut = title.lastIndexOf(" - ");
+        if (cut > 20) title = title.slice(0, cut).trim();
       } else {
         const cut = title.lastIndexOf(" - ");
         if (cut > 20) {
@@ -360,9 +407,9 @@ function parseFeed(xml, paper, feedUrl, opts = {}) {
       s: publisher,
       c: categoryOf(link, title, paper, opts.category),
       d: published,
-      o: paper.o,
+      o: country,
       r: region,
-      g: paper.g
+      g: language
     });
 
     if (items.length >= MAX_PER_FEED) break;
@@ -375,7 +422,7 @@ function parseFeed(xml, paper, feedUrl, opts = {}) {
 function googleFeedUrl(query, lang, country) {
   const hl = { bn: "bn", hi: "hi", ur: "ur" }[lang] || "en";
   const gl = country;
-  const url = new URL("https://news.google.com/rss/search");
+  const url = new URL(process.env.GN_BASE || "https://news.google.com/rss/search");
   url.searchParams.set("q", `${query} when:7d`);
   url.searchParams.set("hl", hl);
   url.searchParams.set("gl", gl);
@@ -465,7 +512,7 @@ async function grab(paper, rememberedFeed) {
     const path = new URL(paper.h).pathname.replace(/\/$/, "");
     const query = `site:${domain}${path}`;
     const feedUrl = googleFeedUrl(query, paper.g, GL_COUNTRY[paper.o] || "US");
-    const result = await fetchText(feedUrl, Date.now() + 20000);
+    const result = await fetchText(feedUrl, Date.now() + 30000);
     const items = parseFeed(result.text, paper, result.url || feedUrl, {
       googleSite: true
     });
@@ -488,9 +535,10 @@ async function grabTopic(topic) {
   const url = googleFeedUrl(topic.q, topic.g || "en", GL_COUNTRY[topic.o] || "US");
   const paper = { n: topic.n, h: "https://news.google.com", o: topic.o, r: topic.r, g: topic.g || "en" };
   try {
-    const result = await fetchText(url, Date.now() + 25000);
+    const result = await fetchText(url, Date.now() + 30000);
     const items = parseFeed(result.text, paper, result.url || url, {
       googleTopic: true,
+      topicStrict: ["bd", "in", "pk"].includes(topic.o),
       category: topic.c || "weather"
     });
     return { topic, ok: true, items, error: "" };
@@ -577,6 +625,7 @@ function consider(item, preferNew) {
   if (timestamp < now - WEEK || timestamp > now + MAX_FUTURE) return;
 
   const paper = configByName.get(item.s);
+  if (["bd", "in", "pk"].includes(item.o || paper?.o) && !paper) return;
   const entry = {
     ...item,
     d: timestamp,
