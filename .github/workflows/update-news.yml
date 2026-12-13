@@ -8,9 +8,8 @@ on:
     paths-ignore:
       - docs/data/news.json
 
-    schedule:
-    - cron: "7,37 * * * *" → Runs every 30 minutes
-
+  schedule:
+    - cron: "7,37 * * * *"
 
   workflow_dispatch:
 
