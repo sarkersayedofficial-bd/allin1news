@@ -1,21 +1,83 @@
+
 import fs from "node:fs";
 
 const OUT = "docs/data/news.json";
-const WEEK = 7 * 864e5;
-const UA = "Mozilla/5.0 (compatible; AllIn1NewsBot/1.0)";
+const WEEK = 7 * 24 * 60 * 60 * 1000;
+const MAX_FUTURE = 60 * 60 * 1000;
+const UA = "Mozilla/5.0 (compatible; AllIn1NewsBot/2.0; +https://github.com/sarkersayedofficial-bd/allin1news)";
 const cfg = JSON.parse(fs.readFileSync("feeds.json", "utf8"));
+const now = Date.now();
 
-const dec = s => s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
-  .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"')
-  .replace(/&#0?39;|&apos;/g, "'")
-  .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n))
-  .replace(/<[^>]+>/g, "").replace(/&amp;/g, "&")
-  .replace(/\s+/g, " ").trim();
+if (!Array.isArray(cfg.papers) || !cfg.papers.length) {
+  throw new Error("feeds.json must contain a non-empty papers array.");
+}
 
-const tag = (x, n) => {
-  const m = x.match(new RegExp(`<${n}(?:\\s[^>]*)?>([\\s\\S]*?)</${n}>`, "i"));
-  return m ? dec(m[1]) : "";
-};
+function decodeEntities(value = "") {
+  return String(value)
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
+    .replace(/&#x([\da-f]+);/gi, (_, hex) => String.fromCodePoint(parseInt(hex, 16)))
+    .replace(/&#(\d+);/g, (_, dec) => String.fromCodePoint(Number(dec)))
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#0?39;|&apos;/g, "'")
+    .replace(/&amp;/g, "&");
+}
+
+function cleanText(value = "") {
+  return decodeEntities(value)
+    .replace(/<[^>]*>/g, " ")
+    .replace(/<[^>]*$/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function getTag(block, name) {
+  const safe = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const match = block.match(
+    new RegExp(
+      `<(?:(?:[\\w.-]+):)?${safe}\\b[^>]*>([\\s\\S]*?)<\\/(?:(?:[\\w.-]+):)?${safe}\\s*>`,
+      "i"
+    )
+  );
+
+  return match ? cleanText(match[1]) : "";
+}
+
+function getLink(block, base) {
+  const atomLinks = [...block.matchAll(/<link\b([^>]*)\/?\s*>/gi)];
+
+  for (const match of atomLinks) {
+    const attrs = match[1];
+    const href = attrs.match(/\bhref=["']([^"']+)["']/i)?.[1];
+    const rel = attrs.match(/\brel=["']([^"']+)["']/i)?.[1] || "alternate";
+
+    if (href && (rel === "alternate" || rel === "")) {
+      try {
+        return new URL(decodeEntities(href), base).href;
+      } catch {}
+    }
+  }
+
+  const raw = getTag(block, "link") || getTag(block, "guid");
+
+  try {
+    return raw ? new URL(raw, base).href : "";
+  } catch {
+    return "";
+  }
+}
+
+function parseDate(block) {
+  const raw = ["pubDate", "published", "updated", "date"]
+    .map(name => getTag(block, name))
+    .find(Boolean);
+
+  if (!raw) return null;
+
+  const value = Date.parse(raw);
+  return Number.isFinite(value) ? value : null;
+}
 
 const RULES = [
   ["entertainment", /entertain|showbiz|cinema|movie|celebrit|dhallywood|বিনোদন/i],
@@ -26,86 +88,287 @@ const RULES = [
   ["tech", /tech|science|প্রযুক্তি|বিজ্ঞান/i]
 ];
 
-const catOf = (url, fallback) => {
+function categoryOf(url, fallback) {
   let path = url;
+
   try {
     path = decodeURIComponent(new URL(url).pathname);
   } catch {}
-  return RULES.find(([, re]) => re.test(path))?.[0] || fallback || "national";
-};
 
-async function grab(paper) {
-  const response = await fetch(paper.f, {
-    headers: { "user-agent": UA },
-    signal: AbortSignal.timeout(20000)
-  });
-
-  if (!response.ok) throw new Error(`HTTP ${response.status}`);
-
-  const xml = await response.text();
-
-  return (xml.match(/<(item|entry)[\s>][\s\S]*?<\/\1>/gi) || [])
-    .slice(0, 60)
-    .map(block => {
-      const link = tag(block, "link") ||
-        (block.match(/<link[^>]*href=["']([^"']+)["']/i) || [])[1] || "";
-
-      const title = tag(block, "title");
-
-      const published = Date.parse(
-        tag(block, "pubDate") ||
-        tag(block, "published") ||
-        tag(block, "updated") ||
-        tag(block, "dc:date")
-      ) || Date.now();
-
-      return link && title
-        ? {
-            t: title,
-            l: link,
-            s: paper.n,
-            c: catOf(link, paper.c),
-            d: published
-          }
-        : null;
-    })
-    .filter(Boolean);
+  return RULES.find(([, pattern]) => pattern.test(path))?.[0]
+    || fallback
+    || "national";
 }
 
-const previous = fs.existsSync(OUT)
-  ? (JSON.parse(fs.readFileSync(OUT, "utf8")).items || [])
-  : [];
+async function fetchText(url) {
+  const response = await fetch(url, {
+    headers: {
+      "user-agent": UA,
+      accept: "application/rss+xml, application/atom+xml, application/xml, text/xml, text/html;q=0.9, */*;q=0.8"
+    },
+    signal: AbortSignal.timeout(15000),
+    redirect: "follow"
+  });
 
-const byLink = new Map(previous.map(item => [item.l, item]));
-const activeFeeds = cfg.papers.filter(paper => paper.f);
-const results = await Promise.allSettled(activeFeeds.map(grab));
-
-results.forEach((result, index) => {
-  const paper = activeFeeds[index];
-
-  if (result.status === "fulfilled") {
-    console.log("OK  ", paper.n, result.value.length);
-
-    for (const item of result.value) {
-      const old = byLink.get(item.l);
-      byLink.set(item.l, { ...item, d: old ? old.d : item.d });
-    }
-  } else {
-    console.log("FAIL", paper.n, paper.f, String(result.reason));
+  if (!response.ok) {
+    throw new Error(`HTTP ${response.status}`);
   }
-});
 
-const now = Date.now();
+  return {
+    text: await response.text(),
+    url: response.url || url
+  };
+}
+
+function discoverFeedUrl(html, homepage) {
+  const links = [...html.matchAll(/<link\b[^>]*>/gi)]
+    .map(match => match[0]);
+
+  for (const tag of links) {
+    const rel = tag.match(/\brel=["']([^"']+)["']/i)?.[1] || "";
+    const type = tag.match(/\btype=["']([^"']+)["']/i)?.[1] || "";
+    const href = tag.match(/\bhref=["']([^"']+)["']/i)?.[1];
+
+    if (
+      href &&
+      /alternate/i.test(rel) &&
+      /(rss|atom|xml)/i.test(type)
+    ) {
+      try {
+        return new URL(decodeEntities(href), homepage).href;
+      } catch {}
+    }
+  }
+
+  return null;
+}
+
+function parseFeed(xml, paper, feedUrl) {
+  const blocks = xml.match(
+    /<(item|entry)\b[\s\S]*?<\/\1\s*>/gi
+  ) || [];
+
+  if (!blocks.length) {
+    throw new Error("Feed returned no RSS item/Atom entry blocks.");
+  }
+
+  return blocks.slice(0, 80).map(block => {
+    const title = getTag(block, "title");
+    const link = getLink(block, feedUrl);
+    const published = parseDate(block);
+
+    if (!title || !link || !published) return null;
+
+    if (!/^https?:$/i.test(new URL(link).protocol)) return null;
+
+    if (
+      published < now - WEEK ||
+      published > now + MAX_FUTURE
+    ) {
+      return null;
+    }
+
+    return {
+      t: title,
+      l: link,
+      s: paper.n,
+      c: categoryOf(link, paper.c),
+      d: published
+    };
+  }).filter(Boolean);
+}
+
+async function grab(paper) {
+  const candidates = paper.f ? [paper.f] : [];
+  let lastError = "No feed URL available.";
+
+  async function tryCandidates() {
+    for (const feedUrl of [...new Set(candidates)]) {
+      try {
+        const result = await fetchText(feedUrl);
+
+        const items = parseFeed(
+          result.text,
+          paper,
+          result.url || feedUrl
+        );
+
+        return {
+          paper,
+          ok: true,
+          feed: result.url || feedUrl,
+          items,
+          error: ""
+        };
+      } catch (error) {
+        lastError =
+          `${feedUrl}: ${String(error.message || error)}`;
+      }
+    }
+
+    return null;
+  }
+
+  const firstAttempt = await tryCandidates();
+
+  if (firstAttempt) return firstAttempt;
+
+  // Try the publisher's own RSS/Atom autodiscovery.
+  try {
+    const home = await fetchText(paper.h);
+
+    const discovered = discoverFeedUrl(
+      home.text,
+      home.url || paper.h
+    );
+
+    if (discovered && !candidates.includes(discovered)) {
+      candidates.push(discovered);
+    }
+  } catch (error) {
+    lastError +=
+      `; homepage discovery failed: ${String(error.message || error)}`;
+  }
+
+  const fallbackAttempt = await tryCandidates();
+
+  if (fallbackAttempt) return fallbackAttempt;
+
+  return {
+    paper,
+    ok: false,
+    feed: candidates[0] || "",
+    items: [],
+    error: lastError
+  };
+}
+
+let previous = [];
+
+if (fs.existsSync(OUT)) {
+  try {
+    const oldData = JSON.parse(fs.readFileSync(OUT, "utf8"));
+
+    previous = Array.isArray(oldData.items)
+      ? oldData.items
+      : [];
+  } catch (error) {
+    console.warn(
+      "Previous news JSON could not be parsed:",
+      error.message
+    );
+  }
+}
+
+const results = await Promise.all(cfg.papers.map(grab));
+
+const successfulResults = results.filter(result => result.ok);
+
+const successfulPublishers = new Set(
+  successfulResults.map(result => result.paper.n)
+);
+
+const freshItems = successfulResults.flatMap(
+  result => result.items
+);
+
+for (const result of results) {
+  if (result.ok) {
+    console.log(
+      "OK  ",
+      result.paper.n,
+      result.items.length,
+      result.feed
+    );
+  } else {
+    console.log(
+      "FAIL",
+      result.paper.n,
+      result.error
+    );
+  }
+}
+
+// Never replace the previous database with an incomplete result.
+if (
+  successfulPublishers.size < 2 ||
+  freshItems.length < 10
+) {
+  throw new Error(
+    `Insufficient feed coverage: ${successfulPublishers.size} publishers and ${freshItems.length} fresh stories. Previous database was preserved.`
+  );
+}
+
+const byLink = new Map();
+
+for (const item of previous) {
+  const timestamp = Number(item.d);
+
+  if (
+    item.l &&
+    Number.isFinite(timestamp) &&
+    timestamp >= now - WEEK &&
+    timestamp <= now + MAX_FUTURE
+  ) {
+    byLink.set(item.l, {
+      ...item,
+      d: timestamp
+    });
+  }
+}
+
+for (const item of freshItems) {
+  byLink.set(item.l, item);
+}
 
 const items = [...byLink.values()]
   .filter(item =>
     Number.isFinite(Number(item.d)) &&
-    item.d >= now - WEEK &&
-    item.d <= now + 36e5
+    Number(item.d) >= now - WEEK &&
+    Number(item.d) <= now + MAX_FUTURE
   )
-  .sort((a, b) => b.d - a.d);
+  .sort((a, b) => Number(b.d) - Number(a.d));
 
-// Group similar headlines covered by multiple newspapers.
+// Prepare status for every newspaper.
+const grouped = new Map();
+
+for (const paper of cfg.papers) {
+  if (!grouped.has(paper.n)) {
+    grouped.set(paper.n, {
+      n: paper.n,
+      h: paper.h,
+      feedCount: 0,
+      successCount: 0,
+      ok: false,
+      active: false,
+      itemCount: 0
+    });
+  }
+
+  grouped.get(paper.n).feedCount++;
+}
+
+for (const result of results) {
+  const source = grouped.get(result.paper.n);
+
+  if (result.ok) {
+    source.successCount++;
+    source.ok = true;
+    source.active = true;
+  }
+}
+
+for (const item of items) {
+  const source = grouped.get(item.s);
+
+  if (source) {
+    source.itemCount++;
+  }
+}
+
+const sources = [...grouped.values()];
+
+// Group similar headlines across newspapers.
 const tokens = title => new Set(
   title.toLowerCase()
     .replace(/[^\p{L}\p{M}\p{N}\s]/gu, " ")
@@ -115,7 +378,7 @@ const tokens = title => new Set(
 
 const representatives = [];
 
-items.forEach(item => {
+for (const item of items) {
   const words = tokens(item.t);
   let bestIndex = -1;
   let bestScore = 0;
@@ -143,13 +406,7 @@ items.forEach(item => {
     item.k = representatives.length;
     representatives.push(words);
   }
-});
-
-const seenPapers = new Set();
-
-const sources = cfg.papers
-  .filter(paper => !seenPapers.has(paper.n) && seenPapers.add(paper.n))
-  .map(paper => ({ n: paper.n, h: paper.h }));
+}
 
 fs.mkdirSync("docs/data", { recursive: true });
 
@@ -158,6 +415,15 @@ fs.writeFileSync(
   JSON.stringify(
     {
       updated: new Date().toISOString(),
+
+      summary: {
+        totalItems: items.length,
+        configuredPublishers: sources.length,
+        successfulPublishers: successfulPublishers.size,
+        successfulFeeds: successfulResults.length,
+        failedFeeds: results.length - successfulResults.length
+      },
+
       sources,
       items
     },
@@ -167,4 +433,15 @@ fs.writeFileSync(
 );
 
 console.log("মোট খবর:", items.length);
-    
+console.log(
+  "সক্রিয় সংবাদমাধ্যম:",
+  successfulPublishers.size,
+  "/",
+  sources.length
+);
+console.log(
+  "সফল ফিড:",
+  successfulResults.length,
+  "/",
+  results.length
+);

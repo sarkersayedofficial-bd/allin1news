@@ -1,9 +1,12 @@
+
 name: Update AllIn1News
 
 on:
   push:
     branches:
       - main
+    paths-ignore:
+      - docs/data/news.json
 
   schedule:
     - cron: "*/30 * * * *"
@@ -46,18 +49,68 @@ jobs:
             throw new Error(`${file} was not generated.`);
           }
 
-          const data = JSON.parse(fs.readFileSync(file, 'utf8'));
+          const data = JSON.parse(
+            fs.readFileSync(file, 'utf8')
+          );
 
-          if (!data || typeof data !== 'object' || !Array.isArray(data.items)) {
-            throw new Error('News JSON must contain an items array.');
+          if (!data || !Array.isArray(data.items)) {
+            throw new Error('Invalid news items array.');
           }
 
           if (!Array.isArray(data.sources)) {
-            throw new Error('News JSON must contain a sources array.');
+            throw new Error('Invalid news sources array.');
           }
 
-          console.log(`Validated ${data.items.length} news items.`);
-          console.log(`Validated ${data.sources.length} news sources.`);
+          if (data.items.length < 10) {
+            throw new Error(
+              `Only ${data.items.length} stories found.`
+            );
+          }
+
+          const activeSources = data.sources.filter(
+            source => source.ok === true
+          );
+
+          const itemSources = new Set(
+            data.items.map(item => item.s)
+          );
+
+          if (activeSources.length < 2) {
+            throw new Error(
+              'Fewer than two RSS publishers are working.'
+            );
+          }
+
+          if (itemSources.size < 2) {
+            throw new Error(
+              'News items come from fewer than two publishers.'
+            );
+          }
+
+          for (const item of data.items) {
+            if (
+              !item.t ||
+              !item.l ||
+              !item.s ||
+              !Number.isFinite(Number(item.d))
+            ) {
+              throw new Error(
+                'A news item contains invalid required fields.'
+              );
+            }
+          }
+
+          console.log(
+            `Validated ${data.items.length} news stories.`
+          );
+
+          console.log(
+            `Active publishers: ${activeSources.length}/${data.sources.length}`
+          );
+
+          console.log(
+            `Publishers represented in news: ${itemSources.size}`
+          );
           EOF
 
       - name: Commit updated news data
@@ -73,4 +126,3 @@ jobs:
             git commit -m "chore: update news data"
             git push
           fi
-          
