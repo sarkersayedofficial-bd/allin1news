@@ -38,9 +38,7 @@ jobs:
       - name: Fetch news from RSS feeds
         run: node scripts/fetch.mjs
 
-      - name: Validate news data
-        run: |
-          node --input-type=module <<'EOF'
+            - name: Validate news data
         run: |
           node --input-type=module <<'EOF'
           import fs from 'node:fs';
@@ -110,30 +108,19 @@ jobs:
             try {
               url = new URL(item.l);
             } catch {
-              throw new Error(
-                `Invalid news URL: ${item.l}`
-              );
+              throw new Error(`Invalid news URL: ${item.l}`);
             }
 
             if (!['http:', 'https:'].includes(url.protocol)) {
-              throw new Error(
-                `Unsupported news URL: ${item.l}`
-              );
+              throw new Error(`Unsupported news URL: ${item.l}`);
             }
           }
 
-          console.log(
-            `Validated ${data.items.length} news stories.`
-          );
-
-          console.log(
-            `Unique stories: ${uniqueLinks.size}`
-          );
-
+          console.log(`Validated ${data.items.length} news stories.`);
+          console.log(`Unique stories: ${uniqueLinks.size}`);
           console.log(
             `Active publishers: ${activeSources.length}/${data.sources.length}`
           );
-
           console.log(
             `Publishers represented in news: ${itemSources.size}`
           );
