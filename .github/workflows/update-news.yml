@@ -38,7 +38,7 @@ jobs:
       - name: Fetch news from RSS feeds
         run: node scripts/fetch.mjs
 
-            - name: Validate news data
+      - name: Validate news data
         run: |
           node --input-type=module <<'EOF'
           import fs from 'node:fs';
