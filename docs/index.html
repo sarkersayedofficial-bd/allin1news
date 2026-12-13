@@ -227,7 +227,33 @@ const bnDigits=n=>String(n).replace(/\d/g,d=>"০১২৩৪৫৬৭৮৯"[d]
 const hash=s=>[...String(s)].reduce((a,c)=>(a*31+c.charCodeAt(0))%360,13);
 let data={items:[],sources:[]},lang=localStorage.getItem("a1n-lang")||"bn",theme=localStorage.getItem("a1n-theme")||"light",category="all",period="day",limit=35,search="",savedOnly=false,compact=false,sortMode="newest",bookmarks=new Set(JSON.parse(localStorage.getItem("a1n-bookmarks")||"[]"));
 const t=k=>I18N[lang][k]||k;
-function setTheme(){document.documentElement.dataset.theme=theme;$("themeBtn").innerHTML=theme==="dark"?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5 8.5 8.5 0 1 0 20.5 14.2Z"/></svg>';$("themeBtn").setAttribute("aria-label",theme==="dark"?"Switch to light mode":"Switch to dark mode");document.querySelector('meta[name="theme-color"]').content=theme==="dark"?"#101815":"#f6f8f7";localStorage.setItem("a1n-theme",theme)}
+
+function setTheme(){
+  document.documentElement.dataset.theme=theme;
+
+  const logo=document.querySelector(".logo");
+
+  if(logo){
+    logo.src=theme==="dark"
+      ?logo.dataset.darkSrc
+      :logo.dataset.lightSrc;
+  }
+
+  $("themeBtn").innerHTML=theme==="dark"
+    ?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>'
+    :'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5 8.5 8.5 0 1 0 20.5 14.2Z"/></svg>';
+
+  $("themeBtn").setAttribute(
+    "aria-label",
+    theme==="dark"?"Switch to light mode":"Switch to dark mode"
+  );
+
+  document.querySelector('meta[name="theme-color"]').content=
+    theme==="dark"?"#101815":"#f6f8f7";
+
+  localStorage.setItem("a1n-theme",theme);
+}
+
 function setLanguage(){document.documentElement.lang=lang;document.querySelectorAll("[data-i18n]").forEach(el=>{const key=el.dataset.i18n;if(I18N[lang][key])el.textContent=t(key)});document.querySelectorAll("[data-placeholder]").forEach(el=>el.placeholder=t(el.dataset.placeholder));$("langBtn").textContent=lang==="bn"?"ENGLISH":"বাংলা";localStorage.setItem("a1n-lang",lang);render()}
 function relativeTime(ms){ms=Number(ms);if(!Number.isFinite(ms))return "—";const delta=Math.max(0,Date.now()-ms),mins=Math.floor(delta/60000);if(mins<60)return (lang==="bn"?bnDigits(Math.max(1,mins)):Math.max(1,mins))+" "+t("minutes");const hrs=Math.floor(mins/60);if(hrs<24)return (lang==="bn"?bnDigits(hrs):hrs)+" "+t("hours");const days=Math.floor(hrs/24);return (lang==="bn"?bnDigits(days):days)+" "+t("days")}
 function filtered(){const since=Date.now()-(period==="day"?86400000:7*86400000);let list=data.items.filter(i=>(savedOnly?bookmarks.has(String(i.l)):Number(i.d)>=since)&&(category==="all"||i.c===category)&&(!search||(String(i.t)+" "+String(i.s)).toLowerCase().includes(search.toLowerCase())));return list.sort(sortMode==="oldest"?(a,b)=>a.d-b.d:sortMode==="source"?(a,b)=>String(a.s).localeCompare(String(b.s)): (a,b)=>b.d-a.d)}
