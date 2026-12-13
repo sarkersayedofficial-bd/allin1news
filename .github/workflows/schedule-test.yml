@@ -1,0 +1,29 @@
+
+name: Schedule Test
+
+on:
+  schedule:
+    - cron: "37 * * * *"
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  schedule-check:
+    name: Verify GitHub Scheduler
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+
+    steps:
+      - name: Show execution time
+        run: |
+          echo "Schedule Test Started"
+          echo "UTC Time:"
+          date -u
+          echo "Bangladesh Time:"
+          TZ=Asia/Dhaka date
+          echo "Workflow Trigger: ${{ github.event_name }}"
+          echo "Workflow Status: SUCCESS"
+          
