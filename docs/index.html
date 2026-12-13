@@ -192,9 +192,12 @@ html[data-theme="dark"] .tag.wx{color:var(--brand)}
 .dirsearch{flex:1;min-width:160px;height:36px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:0 12px;outline:none;font-size:13px}
 .dirsearch:focus{border-color:var(--brand)}
 .dirlist{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:8px;overflow:hidden}
-.dirrow{display:grid;grid-template-columns:minmax(0,2.2fr) 90px 100px 130px 100px;gap:10px;align-items:center;padding:9px 12px;border-bottom:1px solid var(--line);font-size:13px}
+.dirrow{display:grid;grid-template-columns:minmax(0,2.2fr) 84px 180px 120px 90px;gap:10px;align-items:center;padding:9px 12px;border-bottom:1px solid var(--line);font-size:13px}
 .dirrow:last-child{border-bottom:0}
 .dirrow.head{background:var(--surface2);font:700 11px var(--font-ui);letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.dirrow .nm{display:flex;align-items:center;gap:9px;min-width:0}
+.dirrow .nm .flag{width:22px;height:15px;border-radius:2px;flex:none;box-shadow:0 0 0 1px #00000026}
+.dirrow .nm .cico{width:22px;height:18px;flex:none;color:var(--muted)}
 .dirrow a.name{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dirrow a.name:hover{color:var(--brand)}
 .dirrow .cty{display:flex;align-items:center;gap:7px;color:var(--muted)}
@@ -690,9 +693,10 @@ function renderDirectory(){
     const feed=st==="active"?(s.feedType==="google-news"?t("feedGoogle"):t("feedNative")):t("feedNone");
     const cty=s.o==="intl"?icon("i-globe"):flag(s.o);
     const title=s.error?` title="${esc(s.error)}"`:"";
-    return `<li class="dirrow"><a class="name" href="${safeURL(s.h)}" target="_blank" rel="noopener noreferrer">${esc(s.n)}</a>
+    const place=s.o==="intl"&&s.r&&s.r!=="global"?`${t("intl")} · ${t(s.r)}`:t(s.o);
+    return `<li class="dirrow"><span class="nm" title="${esc(t(s.o))}">${s.o==="intl"?icon("i-globe","ic cico"):flag(s.o)}<a class="name" href="${safeURL(s.h)}" target="_blank" rel="noopener noreferrer">${esc(s.n)}</a></span>
       <span class="c-lang muted">${esc(t("lang_"+s.g)===("lang_"+s.g)?(s.g||"").toUpperCase():t("lang_"+s.g))}</span>
-      <span class="cty">${cty}<span>${esc(t(s.o))}</span></span>
+      <span class="cty">${cty}<span>${esc(place)}</span></span>
       <span class="c-feed muted">${esc(feed)}</span>
       <span class="status-pill ${st}"${title}><i></i>${esc(t("status"+st[0].toUpperCase()+st.slice(1)))}</span></li>`;
   }).join("");
