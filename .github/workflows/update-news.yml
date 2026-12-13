@@ -38,7 +38,7 @@ jobs:
       - name: Fetch news from RSS feeds
         run: node scripts/fetch.mjs
 
-      - name: Validate news data
+            - name: Validate news data
         run: |
           node --input-type=module <<'EOF'
           import fs from 'node:fs';
@@ -61,12 +61,6 @@ jobs:
             throw new Error('Invalid news sources array.');
           }
 
-          if (data.items.length < 10) {
-            throw new Error(
-              `Only ${data.items.length} stories found.`
-            );
-          }
-
           const activeSources = data.sources.filter(
             source => source.ok === true
           );
@@ -75,15 +69,25 @@ jobs:
             data.items.map(item => item.s)
           );
 
-          if (activeSources.length < 2) {
+          const uniqueLinks = new Set(
+            data.items.map(item => item.l)
+          );
+
+          if (activeSources.length < 15) {
             throw new Error(
-              'Fewer than two RSS publishers are working.'
+              `Only ${activeSources.length} active publishers. Minimum required: 15.`
             );
           }
 
-          if (itemSources.size < 2) {
+          if (uniqueLinks.size < 50) {
             throw new Error(
-              'News items come from fewer than two publishers.'
+              `Only ${uniqueLinks.size} unique stories. Minimum required: 50.`
+            );
+          }
+
+          if (itemSources.size < 15) {
+            throw new Error(
+              `Only ${itemSources.size} publishers represented in news.`
             );
           }
 
@@ -98,10 +102,30 @@ jobs:
                 'A news item contains invalid required fields.'
               );
             }
+
+            let url;
+
+            try {
+              url = new URL(item.l);
+            } catch {
+              throw new Error(
+                `Invalid news URL: ${item.l}`
+              );
+            }
+
+            if (!['http:', 'https:'].includes(url.protocol)) {
+              throw new Error(
+                `Unsupported news URL: ${item.l}`
+              );
+            }
           }
 
           console.log(
             `Validated ${data.items.length} news stories.`
+          );
+
+          console.log(
+            `Unique stories: ${uniqueLinks.size}`
           );
 
           console.log(

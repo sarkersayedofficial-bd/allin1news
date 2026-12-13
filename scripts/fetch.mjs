@@ -80,24 +80,53 @@ function parseDate(block) {
 }
 
 const RULES = [
-  ["entertainment", /entertain|showbiz|cinema|movie|celebrit|dhallywood|বিনোদন/i],
-  ["sports", /sport|cricket|football|খেলা/i],
-  ["politics", /politic|রাজনীতি/i],
-  ["business", /business|econom|market|অর্থনীতি|বাণিজ্য/i],
-  ["world", /international|world|আন্তর্জাতিক|বিশ্ব/i],
-  ["tech", /tech|science|প্রযুক্তি|বিজ্ঞান/i]
+  [
+    "entertainment",
+    /entertainment|showbiz|cinema|movie|celebrity|dhallywood|বিনোদন|সিনেমা|চলচ্চিত্র|নাটক|অভিনেতা|অভিনেত্রী|সংগীত|গান|তারকা/i
+  ],
+  [
+    "sports",
+    /sports?|cricket|football|tennis|olympic|fifa|icc|match|player|খেলা|ক্রিকেট|ফুটবল|বিশ্বকাপ|ম্যাচ|খেলোয়াড়|খেলোয়াড়|অলিম্পিক|বিপিএল/i
+  ],
+  [
+    "politics",
+    /politics?|election|parliament|minister|government|opposition|vote|রাজনীতি|নির্বাচন|সংসদ|মন্ত্রী|সরকার|বিরোধী দল|ভোট/i
+  ],
+  [
+    "business",
+    /business|economy|economic|bank|finance|market|stock|trade|investment|budget|অর্থনীতি|ব্যবসা|বাণিজ্য|ব্যাংক|শেয়ার|শেয়ার|বাজার|বিনিয়োগ|বিনিয়োগ|বাজেট/i
+  ],
+  [
+    "world",
+    /international|world|global|foreign|united states|usa|uk|india|pakistan|china|russia|middle east|আন্তর্জাতিক|বিশ্ব|বিদেশ|যুক্তরাষ্ট্র|ভারত|পাকিস্তান|চীন|রাশিয়া|রাশিয়া/i
+  ],
+  [
+    "tech",
+    /technology|tech|science|artificial intelligence|software|smartphone|google|microsoft|apple|প্রযুক্তি|বিজ্ঞান|কৃত্রিম বুদ্ধিমত্তা|মোবাইল|সফটওয়্যার|সফটওয়্যার/i
+  ]
 ];
 
-function categoryOf(url, fallback) {
-  let path = url;
+function categoryOf(url, fallback, title = "") {
+  let path = "";
 
   try {
-    path = decodeURIComponent(new URL(url).pathname);
-  } catch {}
+    const parsed = new URL(url);
+    path = decodeURIComponent(parsed.pathname + " " + parsed.search);
+  } catch {
+    path = String(url || "");
+  }
 
-  return RULES.find(([, pattern]) => pattern.test(path))?.[0]
-    || fallback
-    || "national";
+  const text = `${path} ${String(title || "")}`
+    .replace(/[-_/]+/g, " ")
+    .toLowerCase();
+
+  for (const [category, pattern] of RULES) {
+    if (pattern.test(text)) {
+      return category;
+    }
+  }
+
+  return fallback || "national";
 }
 
 async function fetchText(url) {
@@ -174,13 +203,13 @@ function parseFeed(xml, paper, feedUrl) {
     return null;
   }
 
-  return {
-    t: title,
-    l: link,
-    s: paper.n,
-    c: categoryOf(link, paper.c),
-    d: published
-  };
+ return {
+  t: title,
+  l: link,
+  s: paper.n,
+  c: categoryOf(link, paper.c, title),
+  d: published
+};
 }).filter(Boolean);
 
 if (!items.length) {
@@ -212,12 +241,13 @@ async function grab(paper) {
         );
 
         return {
-          paper,
-          ok: true,
-          feed: result.url || feedUrl,
-          items,
-          error: ""
-        };
+  paper,
+  ok: true,
+  feed: result.url || feedUrl,
+  feedType: "native",
+  items,
+  error: ""
+};
       } catch (error) {
         lastError =
           `${feedUrl}: ${String(error.message || error)}`;
@@ -278,14 +308,14 @@ async function grab(paper) {
       result.url || googleFeed.href
     );
 
-    if (items.length) {
-      return {
-        paper,
-        ok: true,
-        feed: result.url || googleFeed.href,
-        items,
-        error: ""
-      };
+    return {
+  paper,
+  ok: true,
+  feed: result.url || googleFeed.href,
+  feedType: "google-news",
+  items,
+  error: ""
+};
     }
   } catch (error) {
     lastError +=
@@ -294,12 +324,13 @@ async function grab(paper) {
 
 
   return {
-    paper,
-    ok: false,
-    feed: candidates[0] || "",
-    items: [],
-    error: lastError
-  };
+  paper,
+  ok: false,
+  feed: candidates[0] || "",
+  feedType: "failed",
+  items: [],
+  error: lastError
+};
 }
 
 let previous = [];
@@ -403,25 +434,33 @@ const grouped = new Map();
 
 for (const paper of cfg.papers) {
   if (!grouped.has(paper.n)) {
+    const configuredFeeds = Array.isArray(paper.fs)
+      ? paper.fs.length
+      : paper.f
+        ? 1
+        : 0;
+
     grouped.set(paper.n, {
       n: paper.n,
       h: paper.h,
-      feedCount: 0,
+      feedCount: configuredFeeds,
       successCount: 0,
+      feedType: "failed",
       ok: false,
       active: false,
       itemCount: 0
     });
   }
-
-  grouped.get(paper.n).feedCount++;
 }
 
 for (const result of results) {
   const source = grouped.get(result.paper.n);
 
+  if (!source) continue;
+
   if (result.ok) {
     source.successCount++;
+    source.feedType = result.feedType || "native";
     source.ok = true;
     source.active = true;
   }

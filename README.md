@@ -41,7 +41,17 @@ allin1news/
 
 ## Automatic News Updates
 
-GitHub Actions runs the RSS fetcher every 30 minutes.
+GitHub Actions runs the news fetcher every 30 minutes.
+
+The system attempts to collect news using:
+
+1. Publisher-provided RSS or Atom feeds.
+2. RSS/Atom autodiscovery from publisher websites.
+3. Google News RSS fallback when native feeds are unavailable.
+
+News is filtered by publication date and duplicate article URLs.
+
+The workflow validates the generated news database before committing it.
 
 You can also run it manually:
 
@@ -51,8 +61,13 @@ Actions → Update AllIn1News → Run workflow.
 
 Edit `feeds.json` and add a newspaper entry using the existing format.
 
-A newspaper must have a valid RSS feed URL (`f`) to be included in automatic news fetching.
+Use `fs` for multiple RSS feed URLs:
 
+- `n`: Newspaper name.
+- `h`: Newspaper homepage.
+- `fs`: Array of RSS or Atom feed URLs.
+
+The Source Directory displays the configured feed count and whether the newspaper is using Native RSS, Google News fallback, or is offline.
 ## Important
 
 The interface supports Bengali and English. Original news headlines remain in the language supplied by their publishers.

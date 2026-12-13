@@ -461,7 +461,52 @@ const safeURL=value=>{try{const u=new URL(String(value||""),location.href);retur
 const externalIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4 10 14"/><path d="M18 13v6a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h6"/></svg>';
 const bnDigits=n=>String(n).replace(/\d/g,d=>"০১২৩৪৫৬৭৮৯"[d]);
 const hash=s=>[...String(s)].reduce((a,c)=>(a*31+c.charCodeAt(0))%360,13);
-let data={items:[],sources:[]},lang=localStorage.getItem("a1n-lang")||"bn",theme=localStorage.getItem("a1n-theme")||"light",category="all",period="day",limit=35,search="",savedOnly=false,compact=false,sortMode="newest",bookmarks=new Set(JSON.parse(localStorage.getItem("a1n-bookmarks")||"[]"));
+function storageGet(key, fallback = "") {
+  try {
+    return localStorage.getItem(key) ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function storageSet(key, value) {
+  try {
+    localStorage.setItem(key, value);
+  } catch (error) {
+    console.warn("Local storage unavailable:", error);
+  }
+}
+
+function readBookmarks() {
+  try {
+    const value = JSON.parse(
+      storageGet("a1n-bookmarks", "[]")
+    );
+
+    return Array.isArray(value)
+      ? value.filter(item => typeof item === "string")
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+let data = {
+  items: [],
+  sources: []
+};
+
+let lang = storageGet("a1n-lang", "bn");
+let theme = storageGet("a1n-theme", "light");
+
+let category = "all";
+let period = "day";
+let limit = 35;
+let search = "";
+let savedOnly = false;
+let compact = false;
+let sortMode = "newest";
+let bookmarks = new Set(readBookmarks());
 const t=k=>I18N[lang][k]||k;
 
 function setTheme(){
@@ -487,31 +532,130 @@ function setTheme(){
   document.querySelector('meta[name="theme-color"]').content=
     theme==="dark"?"#101815":"#f6f8f7";
 
-  localStorage.setItem("a1n-theme",theme);
+  storageSet("a1n-theme", theme);
 }
+function setLanguage() {
+  document.documentElement.lang = lang;
 
-function setLanguage(){document.documentElement.lang=lang;document.querySelectorAll("[data-i18n]").forEach(el=>{const key=el.dataset.i18n;if(I18N[lang][key])el.textContent=t(key)});document.querySelectorAll("[data-placeholder]").forEach(el=>el.placeholder=t(el.dataset.placeholder));$("langBtn").textContent=lang==="bn"?"ENGLISH":"বাংলা";localStorage.setItem("a1n-lang",lang);render()}
+  document.querySelectorAll("[data-i18n]").forEach(el => {
+    const key = el.dataset.i18n;
+
+    if (I18N[lang][key]) {
+      el.textContent = t(key);
+    }
+  });
+
+  document.querySelectorAll("[data-placeholder]").forEach(el => {
+    el.placeholder = t(el.dataset.placeholder);
+  });
+
+  $("langBtn").textContent =
+    lang === "bn" ? "ENGLISH" : "বাংলা";
+
+  storageSet("a1n-lang", lang);
+
+  render();
+}
 function relativeTime(ms){ms=Number(ms);if(!Number.isFinite(ms))return "—";const delta=Math.max(0,Date.now()-ms),mins=Math.floor(delta/60000);if(mins<60)return (lang==="bn"?bnDigits(Math.max(1,mins)):Math.max(1,mins))+" "+t("minutes");const hrs=Math.floor(mins/60);if(hrs<24)return (lang==="bn"?bnDigits(hrs):hrs)+" "+t("hours");const days=Math.floor(hrs/24);return (lang==="bn"?bnDigits(days):days)+" "+t("days")}
 function filtered(){const since=Date.now()-(period==="day"?86400000:7*86400000);let list=data.items.filter(i=>(savedOnly?bookmarks.has(String(i.l)):Number(i.d)>=since)&&(category==="all"||i.c===category)&&(!search||(String(i.t)+" "+String(i.s)).toLowerCase().includes(search.toLowerCase())));return list.sort(sortMode==="oldest"?(a,b)=>a.d-b.d:sortMode==="source"?(a,b)=>String(a.s).localeCompare(String(b.s)): (a,b)=>b.d-a.d)}
 function renderNav(){$("categoryNav").innerHTML=CATS.map(c=>`<button class="chip ${category===c?"active":""}" data-cat="${c}">${t(c)}</button>`).join("");$("timeFilters").innerHTML=["day","week"].map(p=>`<button class="filter ${period===p?"active":""}" data-period="${p}">${t(p)}</button>`).join("")}
 function renderTrending(items){const groups=new Map();for(const item of items){const key=item.k??item.l;if(!groups.has(key))groups.set(key,[]);groups.get(key).push(item)}const cards=[...groups.values()].map(arr=>({arr,sources:[...new Set(arr.map(x=>x.s))]})).filter(x=>x.sources.length>1).sort((a,b)=>b.sources.length-a.sources.length||b.arr[0].d-a.arr[0].d).slice(0,9);if(!cards.length){$("trendingGrid").innerHTML=`<div class="empty" style="grid-column:1/-1">${t("noTrend")}</div>`;return}$("trendingGrid").innerHTML=cards.map((g,i)=>`<article class="trendcard"><div class="trendtop"><span class="trendbadge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 17 10 11l4 4 6-8"/><path d="M14 7h6v6"/></svg>${t("trending")}</span><span class="trendnum">${String(i+1).padStart(2,"0")}</span></div><h3>${escapeHTML(g.arr[0].t)}</h3><div class="sources">${g.sources.map(s=>{const item=g.arr.find(x=>x.s===s);return `<a class="sourcepill" href="${safeURL(item.l)}" target="_blank" rel="noopener noreferrer">${escapeHTML(s)}</a>`}).join("")}</div></article>`).join("")}
-function renderLatest(items){const visible=items.slice(0,limit);$("resultCount").textContent=`${lang==="bn"?bnDigits(items.length):items.length} ${t("results")}`;if(!visible.length){$("latestList").innerHTML=`<div class="empty"><strong>${savedOnly?t("savedEmpty"):t("noNews")}</strong></div>`;$("loadMore").hidden=true;return}$("latestList").innerHTML=visible.map(i=>`<div class="newsrow ${compact?"compact":""}"><span class="newsmarker"></span><span class="newsbody"><h3><a href="${safeURL(i.l)}" target="_blank" rel="noopener noreferrer">${escapeHTML(i.t)}</a></h3><span class="newsmeta"><span class="newssource">${escapeHTML(i.s)}</span><span aria-hidden="true">·</span><time class="newstime" datetime="${Number.isFinite(Number(i.d))?new Date(Number(i.d)).toISOString():""}">${relativeTime(i.d)}</time></span></span><button class="bookmarkbtn ${bookmarks.has(String(i.l))?"saved":""}" data-bookmark="${escapeHTML(i.l)}" type="button" aria-label="Save story" title="Save story">${bookmarks.has(String(i.l))?"★":"☆"}</button><a class="external" href="${safeURL(i.l)}" target="_blank" rel="noopener noreferrer" aria-label="${t("open")}">${externalIcon}</a></div>`).join("");$("loadMore").hidden=items.length<=limit}
-function renderDirectory(){
-  const activeCount = data.sources.filter(source =>
-    source.ok === true ||
-    (source.ok === undefined &&
-      data.items.some(item => item.s === source.n))
+function renderLatest(items) {
+  const visible = items.slice(0, limit);
+
+  $("resultCount").textContent =
+    `${lang === "bn" ? bnDigits(items.length) : items.length} ${t("results")}`;
+
+  if (!visible.length) {
+    $("latestList").innerHTML = `
+      <div class="empty">
+        <strong>${savedOnly ? t("savedEmpty") : t("noNews")}</strong>
+      </div>
+    `;
+
+    $("loadMore").hidden = true;
+    return;
+  }
+
+  $("latestList").innerHTML = visible.map(item => {
+    const saved = bookmarks.has(String(item.l));
+
+    const bookmarkLabel = saved
+      ? (lang === "bn" ? "সংরক্ষণ থেকে সরান" : "Remove saved story")
+      : (lang === "bn" ? "খবর সংরক্ষণ করুন" : "Save story");
+
+    return `
+      <div class="newsrow ${compact ? "compact" : ""}">
+        <span class="newsmarker"></span>
+
+        <span class="newsbody">
+          <h3>
+            <a
+              href="${safeURL(item.l)}"
+              target="_blank"
+              rel="noopener noreferrer"
+            >${escapeHTML(item.t)}</a>
+          </h3>
+
+          <span class="newsmeta">
+            <span class="newssource">${escapeHTML(item.s)}</span>
+            <span aria-hidden="true">·</span>
+            <time
+              class="newstime"
+              datetime="${Number.isFinite(Number(item.d)) ? new Date(Number(item.d)).toISOString() : ""}"
+            >${relativeTime(item.d)}</time>
+          </span>
+        </span>
+
+        <button
+          class="bookmarkbtn ${saved ? "saved" : ""}"
+          data-bookmark="${escapeHTML(item.l)}"
+          type="button"
+          aria-label="${bookmarkLabel}"
+          title="${bookmarkLabel}"
+          aria-pressed="${saved}"
+        >${saved ? "★" : "☆"}</button>
+
+        <a
+          class="external"
+          href="${safeURL(item.l)}"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="${t("open")}"
+        >${externalIcon}</a>
+      </div>
+    `;
+  }).join("");
+
+  $("loadMore").hidden = items.length <= limit;
+}
+function renderDirectory() {
+  const activeCount = data.sources.filter(
+    source => source.ok === true
   ).length;
 
   $("directoryGrid").innerHTML = data.sources.map(source => {
-    const active =
-      source.ok === true ||
-      (source.ok === undefined &&
-        data.items.some(item => item.s === source.n));
+    const active = source.ok === true;
 
-    const status = lang === "bn"
-      ? (active ? "RSS সচল" : "RSS নেই")
-      : (active ? "RSS live" : "No RSS");
+    let status;
+
+    if (lang === "bn") {
+      if (!active) {
+        status = "অফলাইন";
+      } else if (source.feedType === "google-news") {
+        status = "Google News fallback";
+      } else {
+        status = "Native RSS সচল";
+      }
+    } else {
+      if (!active) {
+        status = "Offline";
+      } else if (source.feedType === "google-news") {
+        status = "Google News fallback";
+      } else {
+        status = "Native RSS active";
+      }
+    }
 
     return `
       <a
@@ -523,7 +667,7 @@ function renderDirectory(){
       >
         <span>${escapeHTML(source.n)}</span>
         <small class="dirstatus" data-active="${active}">
-          ${status}
+          ${escapeHTML(status)}
         </small>
       </a>
     `;
@@ -585,7 +729,18 @@ function renderTicker(){
   void track.offsetWidth;
   track.style.animation = "";
 }
-function persistBookmarks(){localStorage.setItem("a1n-bookmarks",JSON.stringify([...bookmarks]));$("savedCount").textContent=bookmarks.size}
+function persistBookmarks() {
+  try {
+    localStorage.setItem(
+      "a1n-bookmarks",
+      JSON.stringify([...bookmarks])
+    );
+  } catch (error) {
+    console.warn("Could not save bookmarks:", error);
+  }
+
+  $("savedCount").textContent = bookmarks.size;
+}
 document.addEventListener("click",e=>{const c=e.target.closest("[data-cat]"),p=e.target.closest("[data-period]");if(c){category=c.dataset.cat;limit=35;render()}if(p){period=p.dataset.period;limit=35;render()}});
 $("themeBtn").addEventListener("click",()=>{theme=theme==="dark"?"light":"dark";setTheme()});
 $("langBtn").addEventListener("click",()=>{lang=lang==="bn"?"en":"bn";setLanguage()});
