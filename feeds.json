@@ -79,7 +79,8 @@
    "g": "en",
    "r": "south-asia",
    "fs": [
-    "https://www.bd24live.com/feed"
+    "https://www.bd24live.com/feed",
+    "https://www.bd24live.com/bangla/feed"
    ]
   },
   {
@@ -90,7 +91,9 @@
    "r": "south-asia",
    "fs": [
     "https://www.dhakatribune.com/feed",
-    "https://www.dhakatribune.com/rss.xml"
+    "https://www.dhakatribune.com/rss.xml",
+    "https://www.dhakatribune.com/feed/others",
+    "https://www.dhakatribune.com/feed/business"
    ]
   },
   {
@@ -197,7 +200,10 @@
    "h": "https://www.banglatribune.com",
    "o": "bd",
    "g": "bn",
-   "r": "south-asia"
+   "r": "south-asia",
+   "fs": [
+    "https://www.banglatribune.com/feed"
+   ]
   },
   {
    "n": "বিডিনিউজ২৪ বাংলা",
@@ -253,7 +259,10 @@
    "h": "https://dailyasianage.com",
    "o": "bd",
    "g": "en",
-   "r": "south-asia"
+   "r": "south-asia",
+   "fs": [
+    "https://dailyasianage.com/rss/feed.xml"
+   ]
   },
   {
    "n": "The Business Post",
@@ -281,7 +290,10 @@
    "h": "https://www.daily-bangladesh.com",
    "o": "bd",
    "g": "bn",
-   "r": "south-asia"
+   "r": "south-asia",
+   "fs": [
+    "https://www.daily-bangladesh.com/rss/rss.xml"
+   ]
   },
   {
    "n": "জনকণ্ঠ",
@@ -330,7 +342,10 @@
    "h": "https://www.risingbd.com",
    "o": "bd",
    "g": "bn",
-   "r": "south-asia"
+   "r": "south-asia",
+   "fs": [
+    "https://www.risingbd.com/rss/rss.xml"
+   ]
   },
   {
    "n": "সময় নিউজ",
@@ -404,10 +419,13 @@
   },
   {
    "n": "বাংলাদেশ জার্নাল",
-   "h": "https://www.bangladeshjournal.com",
+   "h": "https://www.bd-journal.com",
    "o": "bd",
    "g": "bn",
-   "r": "south-asia"
+   "r": "south-asia",
+   "fs": [
+    "https://www.bd-journal.com/feed/latest-rss.xml"
+   ]
   },
   {
    "n": "ঢাকা মেইল",
