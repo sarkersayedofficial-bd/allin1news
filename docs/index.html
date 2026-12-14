@@ -217,7 +217,24 @@ footer{border-top:1px solid var(--line);padding:24px 0 32px;color:var(--muted);f
 .footrow{display:flex;justify-content:space-between;align-items:flex-end;gap:18px;flex-wrap:wrap}
 .footbrand{font:800 14px var(--font-ui);letter-spacing:-.03em;color:var(--ink)}
 .footnote{max-width:700px;margin-top:6px;line-height:1.7}
-.credit{margin-top:8px}
+.footgrid{display:grid;grid-template-columns:1.6fr 1fr 1fr;gap:28px;padding-bottom:20px}
+.footcol h4{margin:0 0 8px;font:700 12px var(--font-ui);color:var(--ink);letter-spacing:.02em}
+.footcol p{margin:0 0 6px;line-height:1.7}
+.footcol a.fl{display:flex;align-items:center;gap:7px;padding:3px 0;color:var(--muted)}
+.footcol a.fl:hover{color:var(--brand)}
+.footcol .ic{width:14px;height:14px;flex:none}
+.footbrandrow{display:flex;align-items:center;gap:10px}
+.footbrandrow img{height:26px;width:auto}
+.footbottom{border-top:1px solid var(--line);padding-top:16px;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
+@media(max-width:760px){.footgrid{grid-template-columns:1fr;gap:18px}}
+.credit{margin-top:0}
+.srcline{display:inline-flex;align-items:center;gap:6px;min-width:0}
+.srcline .plogo{width:18px;height:18px;border-radius:5px}
+.srcline .plogo img{width:14px;height:14px}
+.srcline .plogo.fb{font-size:10px}
+.pill .plogo{width:14px;height:14px;border-radius:4px;margin-right:5px;vertical-align:-3px;display:inline-grid}
+.pill .plogo img{width:11px;height:11px}
+.pill .plogo.fb{font-size:8px}
 .credit a{color:var(--brand2);font-weight:700;border-bottom:1px solid color-mix(in srgb,var(--brand) 40%,transparent)}
 html[data-theme="dark"] .credit a{color:var(--brand)}
 .backtop{display:inline-flex;align-items:center;gap:6px;color:var(--brand2);font-weight:700;white-space:nowrap}
@@ -368,13 +385,27 @@ html[data-theme="dark"] .backtop{color:var(--brand)}
 </main>
 
 <footer>
-  <div class="shell footrow">
-    <div>
-      <div class="footbrand">AllIn1News</div>
-      <div class="footnote" data-i18n="disclaimer"></div>
-      <div class="credit">Developed by <a href="https://sarkersayed.pages.dev" target="_blank" rel="noopener noreferrer">Sayed</a></div>
+  <div class="shell">
+    <div class="footgrid">
+      <div class="footcol">
+        <div class="footbrandrow"><img id="footLogo" src="logo-light.png" alt="AllIn1News"></div>
+        <p class="footnote" data-i18n="footAbout"></p>
+      </div>
+      <div class="footcol">
+        <h4 data-i18n="footHow"></h4>
+        <p data-i18n="footHow1"></p>
+        <p data-i18n="footHow2"></p>
+      </div>
+      <div class="footcol">
+        <h4 data-i18n="footCredit"></h4>
+        <p data-i18n="disclaimer"></p>
+        <p data-i18n="footRemoval"></p>
+      </div>
     </div>
-    <a class="backtop" href="#top"><svg class="ic"><use href="#i-up"/></svg><span data-i18n="backTop">উপরে ফিরে যান</span></a>
+    <div class="footbottom">
+      <div class="credit"><span id="footYear"></span> AllIn1News &middot; <span data-i18n="footBy">Developed by</span> <a href="https://sarkersayed.pages.dev" target="_blank" rel="noopener noreferrer">Sayed</a></div>
+      <a class="backtop" href="#top"><svg class="ic"><use href="#i-up"/></svg><span data-i18n="backTop">উপরে ফিরে যান</span></a>
+    </div>
   </div>
 </footer>
 
@@ -387,6 +418,7 @@ bn:{
  tagline:"সব খবর, এক জায়গায়।",searchLabel:"খুঁজুন",searchPlaceholder:"খবর বা পত্রিকা খুঁজুন…",checking:"ডেটা লোড হচ্ছে…",updated:"সর্বশেষ আপডেট",ticker:"শিরোনাম",
  trending:"আলোচিত খবর",trendingSub:"একাধিক সংবাদমাধ্যমে প্রকাশিত একই খবর",latest:"সর্বশেষ খবর",loadMore:"আরও খবর দেখুন",
  directory:"সংবাদমাধ্যমের তালিকা",backTop:"উপরে ফিরে যান",
+ footAbout:"বাংলাদেশ, ভারত, পাকিস্তান ও বিশ্বের সংবাদমাধ্যমের সর্বশেষ শিরোনাম এক জায়গায়। আমরা খবর লিখি না বা কপি করি না; পাঠককে সরাসরি মূল প্রকাশকের পাতায় পাঠাই।",footHow:"কীভাবে কাজ করে",footHow1:"প্রকাশকদের প্রকাশ্য RSS ফিড ও Google News থেকে প্রতি ৩০ মিনিটে শিরোনাম হালনাগাদ হয়।",footHow2:"সর্বশেষ ২৪ ঘণ্টা ও ৩ দিনের খবর দেখা যায়। দেশ বা অঞ্চল বেছে নিলে সেটি মনে থাকে।",footCredit:"স্বীকৃতি ও কপিরাইট",footRemoval:"কোনো প্রকাশক তাদের শিরোনাম বা লিংক সরাতে চাইলে ডেভেলপারের সাইটের মাধ্যমে জানালে দ্রুত সরিয়ে দেওয়া হবে।",footBy:"ডেভেলপার:",
  disclaimer:"এখানে শুধু শিরোনাম, সংবাদমাধ্যমের নাম, প্রকাশের সময় ও মূল খবরের লিংক দেখানো হয়। সব শিরোনাম ও লিংক সংশ্লিষ্ট প্রকাশকের। “আলোচিত” বলতে একাধিক সংবাদমাধ্যমে একই ধরনের খবর প্রকাশিত হওয়াকে বোঝায়; এটি পাঠকসংখ্যা নয়।",
  all:"সব খবর",national:"জাতীয়",politics:"রাজনীতি",business:"অর্থনীতি",world:"আন্তর্জাতিক",sports:"খেলাধুলা",entertainment:"বিনোদন",tech:"প্রযুক্তি",weather:"আবহাওয়া",
  day:"২৪ ঘণ্টা",days3:"৩ দিন",
@@ -410,6 +442,7 @@ en:{
  tagline:"All the news. One place.",searchLabel:"Search",searchPlaceholder:"Search headlines or publishers…",checking:"Loading news data…",updated:"Last updated",ticker:"Headlines",
  trending:"Trending stories",trendingSub:"Similar stories covered by multiple publishers",latest:"Latest news",loadMore:"Load more stories",
  directory:"News directory",backTop:"Back to top",
+ footAbout:"The latest headlines from publishers across Bangladesh, India, Pakistan and the world in one place. We do not write or copy stories; we send readers straight to the original publisher.",footHow:"How it works",footHow1:"Headlines refresh every 30 minutes from publishers' public RSS feeds and Google News.",footHow2:"See the last 24 hours or 3 days of news. Your country or region choice is remembered.",footCredit:"Credit and copyright",footRemoval:"If a publisher wants its headlines or links removed, contact the developer through the site below and it will be removed promptly.",footBy:"Developed by",
  disclaimer:"AllIn1News shows only headlines, publisher names, publication times and links to the original story. All headlines and links belong to their publishers. “Trending” means similar stories appeared at several publishers; it is not a view count.",
  all:"All news",national:"National",politics:"Politics",business:"Business",world:"World",sports:"Sports",entertainment:"Entertainment",tech:"Technology",weather:"Weather",
  day:"24 hours",days3:"3 days",
@@ -451,6 +484,7 @@ let scope=readScope();
 let category="all", period="day", limit=PAGE, search="", savedOnly=false;
 let compact=store("a1n-compact")==="1";
 let sortMode="newest";
+document.addEventListener('DOMContentLoaded',()=>{const y=$('footYear');if(y)y.textContent='\u00a9 '+new Date().getFullYear()});
 let data={items:[],sources:[],summary:{},updated:null};
 let loaded=false, failed=false;
 let dir={country:"all",state:"all",q:"",limit:DIR_PAGE};
@@ -563,6 +597,7 @@ function syncPressed(){
 function applyTheme(){
   document.documentElement.dataset.theme=theme;
   $("logoImg").src=theme==="dark"?"logo-dark.png":"logo-light.png";
+  const fl=$("footLogo");if(fl)fl.src=theme==="dark"?"logo-dark.png":"logo-light.png";
   $("themeBtn").innerHTML=icon(theme==="dark"?"i-sun":"i-moon");
   $("themeBtn").setAttribute("aria-label",t(theme==="dark"?"themeLight":"themeDark"));
   document.querySelector('meta[name="theme-color"]').content=theme==="dark"?"#0f1713":"#f5f6f3";
@@ -600,11 +635,35 @@ function renderTrending(items){
   $("trendGrid").innerHTML=cards.map((g,i)=>{
     const lead=g.arr[0];
     return `<article class="trendcard"><div class="trendtop"><span>${icon("i-trend","ic")}</span><span>${num(g.pubs.length)} ${t("pubsN")}</span></div>
-    <h3 lang="${esc(lead.g||"")}" dir="auto">${esc(lead.t)}</h3>
-    <div class="sources">${g.pubs.map(s=>{const it=g.arr.find(x=>x.s===s);return `<a class="pill" href="${safeURL(it.l)}" target="_blank" rel="noopener noreferrer">${esc(s)}</a>`}).join("")}</div></article>`;
+    <h3 lang="${esc(lead.g||"")}" dir="auto">${esc(cleanTitle(lead))}</h3>
+    <div class="sources">${g.pubs.map(s=>{const it=g.arr.find(x=>x.s===s);return `<a class="pill" href="${safeURL(it.l)}" target="_blank" rel="noopener noreferrer">${miniLogo(s)}${esc(s)}</a>`}).join("")}</div></article>`;
   }).join("");
 }
 
+/* Publisher credit: logo + name, and titles without a duplicated publisher suffix. */
+let pubHost=new Map();
+function hostOf(name){
+  if(!pubHost.size)for(const s of data.sources||[]){try{pubHost.set(s.n,new URL(s.h).hostname)}catch{}}
+  return pubHost.get(name)||"";
+}
+function miniLogo(name){
+  const host=hostOf(name),initial=esc(Array.from(String(name))[0]||"?").toUpperCase();
+  if(!host)return `<span class="plogo fb" aria-hidden="true">${initial}</span>`;
+  return `<span class="plogo" data-i="${initial}"><img src="https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=64" width="16" height="16" loading="lazy" decoding="async" alt="" referrerpolicy="no-referrer"></span>`;
+}
+const normName=x=>String(x||"").toLowerCase().replace(/^the\s+/,"").replace(/[^\p{L}\p{N}]+/gu,"");
+function cleanTitle(item){
+  let t=String(item.t||"").trim();
+  const name=normName(item.s);
+  const m=t.match(/^(.*\S)\s+[-–—|·:]\s+([^-–—|·:]{2,60})$/u);
+  if(m&&name){
+    const tail=normName(m[2]);
+    if(tail&&(tail===name||name.includes(tail)||tail.includes(name))&&m[1].length>=12)t=m[1].trim();
+  }
+  const p=t.match(/^([^-–—|:]{2,40})\s*[|:]\s+(\S.*)$/u);
+  if(p&&name){const head=normName(p[1]);if(head&&(head===name||name.includes(head))&&p[2].length>=12)t=p[2].trim()}
+  return t;
+}
 function rowHTML(item){
   const saved=bookmarks.has(item.l);
   const label=t(saved?"unsave":"save");
@@ -612,8 +671,8 @@ function rowHTML(item){
   const iso=Number.isFinite(Number(item.d))?new Date(Number(item.d)).toISOString():"";
   return `<div class="newsrow" role="listitem">
     <div class="newsbody">
-      <h3 lang="${esc(item.g||"")}" dir="auto"><a href="${safeURL(item.l)}" target="_blank" rel="noopener noreferrer">${esc(item.t)}</a></h3>
-      <div class="newsmeta"><span class="newssource">${esc(item.s)}</span>${wx}<time class="newstime" datetime="${iso}">${esc(relTime(item.d))}</time></div>
+      <h3 lang="${esc(item.g||"")}" dir="auto"><a href="${safeURL(item.l)}" target="_blank" rel="noopener noreferrer">${esc(cleanTitle(item))}</a></h3>
+      <div class="newsmeta"><span class="srcline">${miniLogo(item.s)}<span class="newssource">${esc(item.s)}</span></span>${wx}<time class="newstime" datetime="${iso}">${esc(relTime(item.d))}</time></div>
     </div>
     <div class="rowbtns">
       <button class="rbtn star" type="button" data-bookmark="${esc(item.l)}" aria-pressed="${saved}" aria-label="${esc(label)}" title="${esc(label)}">${icon("i-star","ic line")}${icon("i-star-fill","ic full")}</button>
@@ -649,7 +708,7 @@ function renderTicker(force){
     track.innerHTML=`<div class="ticker-empty">${esc(loaded?t("noData"):t("checking"))}</div>`;
     return;
   }
-  const group=hidden=>`<ul class="ticker-group"${hidden?' aria-hidden="true"':""}>${items.map(i=>`<li><a href="${safeURL(i.l)}" target="_blank" rel="noopener noreferrer"${hidden?' tabindex="-1"':""} lang="${esc(i.g||"")}" dir="auto">${esc(i.t)}</a></li>`).join("")}</ul>`;
+  const group=hidden=>`<ul class="ticker-group"${hidden?' aria-hidden="true"':""}>${items.map(i=>`<li><a href="${safeURL(i.l)}" target="_blank" rel="noopener noreferrer"${hidden?' tabindex="-1"':""} lang="${esc(i.g||"")}" dir="auto">${esc(cleanTitle(i))}</a></li>`).join("")}</ul>`;
   track.innerHTML=group(false)+group(true);
   const w=track.firstElementChild.scrollWidth;
   // Constant, readable speed (about 70px/s) whatever the headline length.
@@ -725,7 +784,7 @@ async function loadNews(manual){
     if(!r.ok)throw new Error("HTTP "+r.status);
     const d=await r.json();
     data={items:Array.isArray(d.items)?d.items:[],sources:Array.isArray(d.sources)?d.sources:[],summary:d.summary||{},updated:d.updated};
-    loaded=true;failed=false;
+    loaded=true;failed=false;pubHost=new Map();
     for(const i of data.items){i.o=i.o||"bd";i.r=i.r||"south-asia"}
     migrateOldBookmarks();
     $("liveDot").classList.remove("bad");
