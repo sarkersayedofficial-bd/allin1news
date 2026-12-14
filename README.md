@@ -7,10 +7,10 @@ A bilingual (Bengali and English) news aggregator. It shows headlines, the publi
 - Default feed: Bangladesh. Menu: Bangladesh, India, Pakistan, International, Regional (South Asia, Asia-Pacific, Middle East, Europe, Africa, Americas)
 - The chosen country or region is remembered after a reload and is not changed by the language switch
 - Categories including Weather (cyclone, flood, rainfall, heatwave and warning news; this is news only, not a live forecast)
-- Search, Saved stories (kept even after a story leaves the 7-day feed), sorting and compact view
+- Search, Saved stories (kept even after a story leaves the 3-day feed), sorting and compact view
 - Light and dark themes, Bengali and English interface
 - News directory with active, failing and offline publishers, filtered by country
-- Automatic updates every 30 minutes with GitHub Actions
+- Automatic updates every 30 minutes (Cloudflare Worker starts the GitHub Actions workflow)
 
 ## Structure
 
@@ -31,7 +31,7 @@ Settings, Pages, Deploy from a branch, branch `main`, folder `/docs`.
 
 ## How updates work
 
-The workflow runs every 30 minutes (`7,37 * * * *`), on every push to `main` (except pushes that only change `docs/data/news.json`), and manually from Actions, Update AllIn1News, Run workflow. Only one run happens at a time.
+The 30 minute timer is a Cloudflare Worker (cron `*/30 * * * *`) that starts the workflow with `workflow_dispatch`; GitHub's own `schedule` is not used. The workflow also runs on every push to `main` (except pushes that only change `docs/data/news.json`), and manually from Actions, Update AllIn1News, Run workflow. Only one run happens at a time.
 
 For each publisher the fetcher tries, in order:
 
@@ -43,7 +43,7 @@ Every response must really be an RSS, Atom or RDF document with items, otherwise
 
 Weather news comes from `topics` in `feeds.json` (Google News RSS searches per country and region) and from weather keywords in normal feeds.
 
-The same story from the same publisher is stored once (links are compared without tracking parameters, and titles are compared too). Stories are kept for 7 days. If too few publishers answer, the previous `news.json` is kept and the run only shows a warning.
+The same story from the same publisher is stored once (links are compared without tracking parameters, and titles are compared too). Stories are kept for 3 days (the site shows 24 hours or 3 days, at most 7000 stories). If too few publishers answer, the previous `news.json` is kept and the run only shows a warning.
 
 Each run writes a summary (active, failed, offline publishers, failing publisher list) to the Actions run page.
 
