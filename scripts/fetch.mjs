@@ -127,13 +127,34 @@ function getLink(block, base) {
   }
 }
 
-function parseDate(block) {
+const COUNTRY_OFFSET_MS = { bd: 6 * 3600e3, in: 5.5 * 3600e3, pk: 5 * 3600e3 };
+const HAS_ZONE = /(?:Z|[+-]\d{2}:?\d{2}|\b(?:GMT|UTC|UT|[ECMP][SD]T|BST|IST|PKT|BDT)|[+-]\d{2})\s*$/i;
+
+// Dates without a zone are the publisher's local time, not UTC.
+function parseDate(block, offsetMs = 0) {
   const raw = ["pubDate", "published", "updated", "date", "dc:date"]
     .map(name => getTag(block, name.replace(/^dc:/, "")))
     .find(Boolean);
   if (!raw) return null;
-  const value = Date.parse(raw);
-  return Number.isFinite(value) ? value : null;
+  const text = raw.trim();
+  if (HAS_ZONE.test(text)) {
+    const value = Date.parse(text);
+    return Number.isFinite(value) ? value : null;
+  }
+  const value = Date.parse(text + " UTC");
+  return Number.isFinite(value) ? value - offsetMs : null;
+}
+
+// A date in the future means the feed labelled local time as GMT. Shift it back
+// instead of showing the story as "just now"; drop it when it cannot be fixed.
+function fixFuture(published, now, offsetMs) {
+  const slack = 5 * 60e3;
+  if (published <= now + slack) return Math.min(published, now);
+  const candidates = offsetMs
+    ? [published - offsetMs]
+    : [1, 2, 3, 4, 5, 5.5, 6, 7, 8, 9, 10, 11, 12].map(h => published - h * 3600e3);
+  const fixed = candidates.find(c => c <= now + slack);
+  return fixed === undefined ? null : Math.min(fixed, now);
 }
 
 function canonicalUrl(url) {
@@ -350,7 +371,9 @@ function parseFeed(xml, paper, feedUrl, opts = {}) {
   for (const block of blocks.slice(0, MAX_PER_FEED * 2)) {
     let title = getTag(block, "title");
     const link = getLink(block, feedUrl);
-    let published = parseDate(block);
+    const offsetMs = COUNTRY_OFFSET_MS[paper.o] || 0;
+    let published = parseDate(block, offsetMs);
+    if (published) published = fixFuture(published, now, offsetMs);
     if (!title || !link || !published) continue;
 
     try {
@@ -359,8 +382,7 @@ function parseFeed(xml, paper, feedUrl, opts = {}) {
       continue;
     }
 
-    if (published < now - KEEP_MS || published > now + MAX_FUTURE) continue;
-    if (published > now) published = now;
+    if (published < now - KEEP_MS) continue;
 
     let publisher = paper.n;
     let country = paper.o;
