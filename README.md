@@ -1,6 +1,8 @@
 # AllIn1News
 
-A bilingual (Bengali and English) news aggregator. It shows headlines, the publisher name, the publication time and a link to the original story. It never copies full articles.
+A bilingual (Bengali and English) news aggregator with nearly 500 publishers from Bangladesh, India, Pakistan and the rest of the world. It shows headlines, the publisher name and logo, the publication time and a link to the original story. It never copies full articles.
+
+Live site: https://allin1news.pages.dev/
 
 ## Features
 
@@ -9,6 +11,10 @@ A bilingual (Bengali and English) news aggregator. It shows headlines, the publi
 - Categories including Weather (cyclone, flood, rainfall, heatwave and warning news; this is news only, not a live forecast)
 - Search, Saved stories (kept even after a story leaves the 3-day feed), sorting and compact view
 - Light and dark themes, Bengali and English interface
+- Publisher logos next to every story, and the duplicated publisher name is removed from headlines
+- Last 24 hours load first; the 3-day archive loads only when it is needed (3-day view or search)
+- Footer with credit, copyright and a removal contact for publishers
+- Search engine basics: meta tags, Open Graph, structured data, `robots.txt`, `sitemap.xml` and a web app manifest
 - News directory with active, failing and offline publishers, filtered by country
 - Automatic updates every 30 minutes (Cloudflare Worker starts the GitHub Actions workflow)
 
@@ -19,12 +25,17 @@ A bilingual (Bengali and English) news aggregator. It shows headlines, the publi
 docs/index.html                     the website (GitHub Pages)
 docs/data/news.json                 last 24 hours + sources (generated)
 docs/data/news-3d.json              older stories, loaded on demand (generated)
-docs/logo-light.png, logo-dark.png, favicon.png, apple-touch-icon.png
+docs/logo-light.png, logo-dark.png, favicon.png, apple-touch-icon.png, og-image.png
+docs/robots.txt, sitemap.xml, manifest.webmanifest   search engine and install files
 scripts/fetch.mjs                   news fetcher
 scripts/validate-feeds.mjs          feed list and live feed validator
 scripts/validate-data.mjs           checks the generated data
 feeds.json                          publishers and weather topics
 ```
+
+## Hosting
+
+The site is served from the `docs` folder (GitHub Pages: branch `main`, folder `/docs`; public address https://allin1news.pages.dev/). If it is also connected to Cloudflare Pages through Git, leave the build command empty and set the output directory to `docs`. Note that Cloudflare's free plan allows 500 builds a month, so do not auto-build on every data commit.
 
 ## GitHub Pages
 

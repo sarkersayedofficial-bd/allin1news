@@ -1,0 +1,23 @@
+{
+ "name": "AllIn1News",
+ "short_name": "AllIn1News",
+ "description": "Bangla and English news headlines in one place",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#f5f6f3",
+ "theme_color": "#0b604d",
+ "lang": "bn",
+ "icons": [
+  {
+   "src": "favicon.png",
+   "sizes": "any",
+   "type": "image/png"
+  },
+  {
+   "src": "apple-touch-icon.png",
+   "sizes": "180x180",
+   "type": "image/png"
+  }
+ ]
+}
