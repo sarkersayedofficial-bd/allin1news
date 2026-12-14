@@ -404,7 +404,7 @@ html[data-theme="dark"] .backtop{color:var(--brand)}
         <input class="dirsearch" id="dirSearch" type="search" data-placeholder="dirSearch" placeholder="Search">
       </div>
       <ul class="dirlist" id="dirList"></ul>
-      <div class="dirmore"><button class="tbtn" id="dirMore" type="button" hidden data-i18n="loadMore">আরও দেখুন</button></div>
+      <div class="dirmore"><button class="tbtn" id="dirMore" type="button" hidden data-i18n="dirMore">আরও সংবাদমাধ্যম দেখুন</button></div>
     </div>
   </details>
 </main>
@@ -442,7 +442,7 @@ const OLDER_URL="data/news-3d.json";
 const I18N={
 bn:{
  tagline:"সব খবর, এক জায়গায়।",searchLabel:"খুঁজুন",searchPlaceholder:"খবর বা পত্রিকা খুঁজুন…",checking:"ডেটা লোড হচ্ছে…",updated:"সর্বশেষ আপডেট",ticker:"শিরোনাম",
- trending:"আলোচিত খবর",trendingSub:"একাধিক সংবাদমাধ্যমে প্রকাশিত একই খবর",latest:"সর্বশেষ খবর",loadMore:"আরও খবর দেখুন",
+ trending:"আলোচিত খবর",trendingSub:"একাধিক সংবাদমাধ্যমে প্রকাশিত একই খবর",latest:"সর্বশেষ খবর",loadMore:"আরও খবর দেখুন",dirMore:"আরও সংবাদমাধ্যম দেখুন",
  directory:"সংবাদমাধ্যমের তালিকা",backTop:"উপরে ফিরে যান",
  footAbout:"বাংলাদেশ, ভারত, পাকিস্তান ও বিশ্বের সংবাদমাধ্যমের সর্বশেষ শিরোনাম এক জায়গায়। আমরা খবর লিখি না বা কপি করি না; পাঠককে সরাসরি মূল প্রকাশকের পাতায় পাঠাই।",footHow:"কীভাবে কাজ করে",footHow1:"প্রকাশকদের প্রকাশ্য RSS ফিড ও Google News থেকে প্রতি ৩০ মিনিটে শিরোনাম হালনাগাদ হয়।",footHow2:"সর্বশেষ ২৪ ঘণ্টা ও ৩ দিনের খবর দেখা যায়। দেশ বা অঞ্চল বেছে নিলে সেটি মনে থাকে।",footCredit:"স্বীকৃতি ও কপিরাইট",footRemoval:"কোনো প্রকাশক তাদের শিরোনাম বা লিংক সরাতে চাইলে ডেভেলপারের সাইটের মাধ্যমে জানালে দ্রুত সরিয়ে দেওয়া হবে।",footBy:"ডেভেলপার:",
  disclaimer:"এখানে শুধু শিরোনাম, সংবাদমাধ্যমের নাম, প্রকাশের সময় ও মূল খবরের লিংক দেখানো হয়। সব শিরোনাম ও লিংক সংশ্লিষ্ট প্রকাশকের। “আলোচিত” বলতে একাধিক সংবাদমাধ্যমে একই ধরনের খবর প্রকাশিত হওয়াকে বোঝায়; এটি পাঠকসংখ্যা নয়।",
@@ -466,7 +466,7 @@ bn:{
 },
 en:{
  tagline:"All the news. One place.",searchLabel:"Search",searchPlaceholder:"Search headlines or publishers…",checking:"Loading news data…",updated:"Last updated",ticker:"Headlines",
- trending:"Trending stories",trendingSub:"Similar stories covered by multiple publishers",latest:"Latest news",loadMore:"Load more stories",
+ trending:"Trending stories",trendingSub:"Similar stories covered by multiple publishers",latest:"Latest news",loadMore:"Load more stories",dirMore:"Show more publishers",
  directory:"News directory",backTop:"Back to top",
  footAbout:"The latest headlines from publishers across Bangladesh, India, Pakistan and the world in one place. We do not write or copy stories; we send readers straight to the original publisher.",footHow:"How it works",footHow1:"Headlines refresh every 30 minutes from publishers' public RSS feeds and Google News.",footHow2:"See the last 24 hours or 3 days of news. Your country or region choice is remembered.",footCredit:"Credit and copyright",footRemoval:"If a publisher wants its headlines or links removed, contact the developer through the site below and it will be removed promptly.",footBy:"Developed by",
  disclaimer:"AllIn1News shows only headlines, publisher names, publication times and links to the original story. All headlines and links belong to their publishers. “Trending” means similar stories appeared at several publishers; it is not a view count.",
