@@ -23,7 +23,6 @@ const KEEP_MS = 3 * 24 * 60 * 60 * 1000;
 const OFFLINE_AFTER = 48 * 60 * 60 * 1000;
 const MAX_FUTURE = 60 * 60 * 1000;
 const MAX_PER_FEED = 40;
-const MAX_PER_PUBLISHER = 120;
 const MAX_TOTAL = 7000;
 // Many news sites answer 403 to unknown bots, so the request looks like a normal browser.
 const UA =
@@ -661,16 +660,49 @@ for (const item of merged) {
   deduped.push(item);
 }
 
-const perPublisher = new Map();
-const items = [];
-
-for (const item of deduped) {
-  const count = perPublisher.get(item.s) || 0;
-  if (count >= MAX_PER_PUBLISHER) continue;
-  perPublisher.set(item.s, count + 1);
-  items.push(item);
-  if (items.length >= MAX_TOTAL) break;
+// Fair selection inside the MAX_TOTAL budget: each age bucket (24h, 24-48h,
+// 48-72h) gets its own quota so the 3-day view is never filled by today's
+// stories only, and inside a bucket publishers are served round-robin so
+// busy publishers cannot crowd out the others.
+function fairSelect(list, quota) {
+  const groups = new Map();
+  for (const item of list) {
+    if (!groups.has(item.s)) groups.set(item.s, []);
+    groups.get(item.s).push(item); // list is newest first
+  }
+  const queues = [...groups.values()];
+  const picked = [];
+  for (let round = 0; picked.length < quota; round++) {
+    let any = false;
+    for (const queue of queues) {
+      if (round < queue.length) {
+        picked.push(queue[round]);
+        any = true;
+        if (picked.length >= quota) break;
+      }
+    }
+    if (!any) break;
+  }
+  return picked;
 }
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const buckets = [[], [], []];
+for (const item of deduped) {
+  const age = Math.max(0, now - item.d);
+  buckets[Math.min(2, Math.floor(age / DAY_MS))].push(item);
+}
+
+const shares = [0.4, 0.32, 0.28];
+let carry = 0;
+const items = [];
+buckets.forEach((bucket, index) => {
+  const quota = Math.floor(MAX_TOTAL * shares[index]) + carry;
+  const chosen = fairSelect(bucket, quota);
+  carry = Math.max(0, quota - chosen.length); // unused room goes to the next (older) bucket
+  items.push(...chosen);
+});
+items.sort((a, b) => b.d - a.d);
 
 /* ------------------------------------------------------------- sources */
 

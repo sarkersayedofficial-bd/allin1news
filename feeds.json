@@ -259,10 +259,7 @@
    "h": "https://dailyasianage.com",
    "o": "bd",
    "g": "en",
-   "r": "south-asia",
-   "fs": [
-    "https://dailyasianage.com/rss/feed.xml"
-   ]
+   "r": "south-asia"
   },
   {
    "n": "The Business Post",
@@ -1977,6 +1974,1607 @@
    "o": "intl",
    "g": "es",
    "r": "americas"
+  },
+  {
+   "n": "দৈনিক পূর্বকোণ",
+   "h": "https://www.purbokone.net",
+   "o": "bd",
+   "g": "bn",
+   "r": "south-asia"
+  },
+  {
+   "n": "বাংলা দ্য ডেইলি স্টার",
+   "h": "https://bangla.thedailystar.net",
+   "o": "bd",
+   "g": "bn",
+   "r": "south-asia"
+  },
+  {
+   "n": "টিবিএস বাংলা",
+   "h": "https://www.tbsnews.net/bangla",
+   "o": "bd",
+   "g": "bn",
+   "r": "south-asia"
+  },
+  {
+   "n": "The Bangladesh Today",
+   "h": "https://thebangladeshtoday.com",
+   "o": "bd",
+   "g": "en",
+   "r": "south-asia"
+  },
+  {
+   "n": "Energy Bangla",
+   "h": "https://energybangla.com",
+   "o": "bd",
+   "g": "bn",
+   "r": "south-asia",
+   "fs": [
+    "https://energybangla.com/feed"
+   ]
+  },
+  {
+   "n": "Bangladesh Diplomat",
+   "h": "https://bangladeshdiplomat.com",
+   "o": "bd",
+   "g": "en",
+   "r": "south-asia",
+   "fs": [
+    "https://bangladeshdiplomat.com/feed"
+   ]
+  },
+  {
+   "n": "Weekly Blitz",
+   "h": "https://weeklyblitz.net",
+   "o": "bd",
+   "g": "en",
+   "r": "south-asia",
+   "fs": [
+    "https://weeklyblitz.net/feed"
+   ]
+  },
+  {
+   "n": "MyBangla24",
+   "h": "https://mybangla24.com",
+   "o": "bd",
+   "g": "bn",
+   "r": "south-asia"
+  },
+  {
+   "n": "The Dhaka Post",
+   "h": "https://thedhakapost.com",
+   "o": "bd",
+   "g": "en",
+   "r": "south-asia",
+   "fs": [
+    "https://thedhakapost.com/rss.xml"
+   ]
+  },
+  {
+   "n": "যায়যায়দিন",
+   "h": "https://www.jaijaidinbd.com",
+   "o": "bd",
+   "g": "bn",
+   "r": "south-asia"
+  },
+  {
+   "n": "ভোরের কাগজ",
+   "h": "https://www.bhorerkagoj.com",
+   "o": "bd",
+   "g": "bn",
+   "r": "south-asia"
+  },
+  {
+   "n": "বার্তা২৪",
+   "h": "https://barta24.com",
+   "o": "bd",
+   "g": "bn",
+   "r": "south-asia"
+  },
+  {
+   "n": "চ্যানেল আই",
+   "h": "https://www.channelionline.com",
+   "o": "bd",
+   "g": "bn",
+   "r": "south-asia"
+  },
+  {
+   "n": "এটিএন নিউজ",
+   "h": "https://www.atnnewstv.com",
+   "o": "bd",
+   "g": "bn",
+   "r": "south-asia"
+  },
+  {
+   "n": "বৈশাখী টিভি",
+   "h": "https://www.boishakhi.tv",
+   "o": "bd",
+   "g": "bn",
+   "r": "south-asia"
+  },
+  {
+   "n": "ডিবিসি নিউজ",
+   "h": "https://dbcnews.tv",
+   "o": "bd",
+   "g": "bn",
+   "r": "south-asia"
+  },
+  {
+   "n": "নিউজ২৪",
+   "h": "https://www.news24bd.tv",
+   "o": "bd",
+   "g": "bn",
+   "r": "south-asia"
+  },
+  {
+   "n": "The Pioneer",
+   "h": "https://www.dailypioneer.com",
+   "o": "in",
+   "g": "en",
+   "r": "south-asia"
+  },
+  {
+   "n": "Times Now",
+   "h": "https://www.timesnownews.com",
+   "o": "in",
+   "g": "en",
+   "r": "south-asia"
+  },
+  {
+   "n": "CNBC TV18",
+   "h": "https://www.cnbctv18.com",
+   "o": "in",
+   "g": "en",
+   "r": "south-asia"
+  },
+  {
+   "n": "The Week India",
+   "h": "https://www.theweek.in",
+   "o": "in",
+   "g": "en",
+   "r": "south-asia"
+  },
+  {
+   "n": "Newslaundry",
+   "h": "https://www.newslaundry.com",
+   "o": "in",
+   "g": "en",
+   "r": "south-asia"
+  },
+  {
+   "n": "The News Minute",
+   "h": "https://www.thenewsminute.com",
+   "o": "in",
+   "g": "en",
+   "r": "south-asia"
+  },
+  {
+   "n": "The Federal",
+   "h": "https://thefederal.com",
+   "o": "in",
+   "g": "en",
+   "r": "south-asia"
+  },
+  {
+   "n": "National Herald",
+   "h": "https://www.nationalheraldindia.com",
+   "o": "in",
+   "g": "en",
+   "r": "south-asia"
+  },
+  {
+   "n": "Swarajya",
+   "h": "https://swarajyamag.com",
+   "o": "in",
+   "g": "en",
+   "r": "south-asia"
+  },
+  {
+   "n": "OpIndia",
+   "h": "https://www.opindia.com",
+   "o": "in",
+   "g": "en",
+   "r": "south-asia"
+  },
+  {
+   "n": "The Hans India",
+   "h": "https://www.thehansindia.com",
+   "o": "in",
+   "g": "en",
+   "r": "south-asia"
+  },
+  {
+   "n": "The Assam Tribune",
+   "h": "https://www.assamtribune.com",
+   "o": "in",
+   "g": "en",
+   "r": "south-asia"
+  },
+  {
+   "n": "The Sentinel Assam",
+   "h": "https://www.sentinelassam.com",
+   "o": "in",
+   "g": "en",
+   "r": "south-asia"
+  },
+  {
+   "n": "Northeast Now",
+   "h": "https://nenow.in",
+   "o": "in",
+   "g": "en",
+   "r": "south-asia"
+  },
+  {
+   "n": "Imphal Free Press",
+   "h": "https://www.ifp.co.in",
+   "o": "in",
+   "g": "en",
+   "r": "south-asia"
+  },
+  {
+   "n": "Kashmir Observer",
+   "h": "https://kashmirobserver.net",
+   "o": "in",
+   "g": "en",
+   "r": "south-asia"
+  },
+  {
+   "n": "Greater Kashmir",
+   "h": "https://www.greaterkashmir.com",
+   "o": "in",
+   "g": "en",
+   "r": "south-asia"
+  },
+  {
+   "n": "Rising Kashmir",
+   "h": "https://www.risingkashmir.com",
+   "o": "in",
+   "g": "en",
+   "r": "south-asia"
+  },
+  {
+   "n": "OdishaTV",
+   "h": "https://odishatv.in",
+   "o": "in",
+   "g": "en",
+   "r": "south-asia"
+  },
+  {
+   "n": "News Nation",
+   "h": "https://www.newsnationtv.com",
+   "o": "in",
+   "g": "hi",
+   "r": "south-asia"
+  },
+  {
+   "n": "TV9 Bharatvarsh",
+   "h": "https://www.tv9hindi.com",
+   "o": "in",
+   "g": "hi",
+   "r": "south-asia"
+  },
+  {
+   "n": "Jansatta",
+   "h": "https://www.jansatta.com",
+   "o": "in",
+   "g": "hi",
+   "r": "south-asia"
+  },
+  {
+   "n": "Rajasthan Patrika",
+   "h": "https://www.patrika.com",
+   "o": "in",
+   "g": "hi",
+   "r": "south-asia"
+  },
+  {
+   "n": "Punjab Kesari",
+   "h": "https://www.punjabkesari.in",
+   "o": "in",
+   "g": "hi",
+   "r": "south-asia"
+  },
+  {
+   "n": "Prabhat Khabar",
+   "h": "https://www.prabhatkhabar.com",
+   "o": "in",
+   "g": "hi",
+   "r": "south-asia"
+  },
+  {
+   "n": "Lokmat",
+   "h": "https://www.lokmat.com",
+   "o": "in",
+   "g": "mr",
+   "r": "south-asia"
+  },
+  {
+   "n": "Maharashtra Times",
+   "h": "https://maharashtratimes.com",
+   "o": "in",
+   "g": "mr",
+   "r": "south-asia"
+  },
+  {
+   "n": "eSakal",
+   "h": "https://www.esakal.com",
+   "o": "in",
+   "g": "mr",
+   "r": "south-asia"
+  },
+  {
+   "n": "Loksatta",
+   "h": "https://www.loksatta.com",
+   "o": "in",
+   "g": "mr",
+   "r": "south-asia"
+  },
+  {
+   "n": "Gujarat Samachar",
+   "h": "https://www.gujaratsamachar.com",
+   "o": "in",
+   "g": "gu",
+   "r": "south-asia"
+  },
+  {
+   "n": "Divya Bhaskar",
+   "h": "https://www.divyabhaskar.co.in",
+   "o": "in",
+   "g": "gu",
+   "r": "south-asia"
+  },
+  {
+   "n": "Sandesh",
+   "h": "https://sandesh.com",
+   "o": "in",
+   "g": "gu",
+   "r": "south-asia"
+  },
+  {
+   "n": "Kerala Kaumudi",
+   "h": "https://keralakaumudi.com",
+   "o": "in",
+   "g": "ml",
+   "r": "south-asia"
+  },
+  {
+   "n": "Deshabhimani",
+   "h": "https://www.deshabhimani.com",
+   "o": "in",
+   "g": "ml",
+   "r": "south-asia"
+  },
+  {
+   "n": "Asianet News",
+   "h": "https://www.asianetnews.com",
+   "o": "in",
+   "g": "en",
+   "r": "south-asia"
+  },
+  {
+   "n": "Vijay Karnataka",
+   "h": "https://vijaykarnataka.com",
+   "o": "in",
+   "g": "kn",
+   "r": "south-asia"
+  },
+  {
+   "n": "Prajavani",
+   "h": "https://www.prajavani.net",
+   "o": "in",
+   "g": "kn",
+   "r": "south-asia"
+  },
+  {
+   "n": "Udayavani",
+   "h": "https://www.udayavani.com",
+   "o": "in",
+   "g": "kn",
+   "r": "south-asia"
+  },
+  {
+   "n": "Dinamani",
+   "h": "https://www.dinamani.com",
+   "o": "in",
+   "g": "ta",
+   "r": "south-asia"
+  },
+  {
+   "n": "Daily Thanthi",
+   "h": "https://www.dailythanthi.com",
+   "o": "in",
+   "g": "ta",
+   "r": "south-asia"
+  },
+  {
+   "n": "Hindu Tamil Thisai",
+   "h": "https://www.hindutamil.in",
+   "o": "in",
+   "g": "ta",
+   "r": "south-asia"
+  },
+  {
+   "n": "Andhra Jyothy",
+   "h": "https://www.andhrajyothy.com",
+   "o": "in",
+   "g": "te",
+   "r": "south-asia"
+  },
+  {
+   "n": "Namasthe Telangana",
+   "h": "https://www.ntnews.com",
+   "o": "in",
+   "g": "te",
+   "r": "south-asia"
+  },
+  {
+   "n": "The Friday Times",
+   "h": "https://thefridaytimes.com",
+   "o": "pk",
+   "g": "en",
+   "r": "south-asia"
+  },
+  {
+   "n": "Daily Khabrain",
+   "h": "https://khabrain.com.pk",
+   "o": "pk",
+   "g": "ur",
+   "r": "south-asia"
+  },
+  {
+   "n": "Daily Pakistan Urdu",
+   "h": "https://dailypakistan.com.pk",
+   "o": "pk",
+   "g": "ur",
+   "r": "south-asia"
+  },
+  {
+   "n": "Samaa Urdu",
+   "h": "https://urdu.samaa.tv",
+   "o": "pk",
+   "g": "ur",
+   "r": "south-asia"
+  },
+  {
+   "n": "Geo Urdu",
+   "h": "https://urdu.geo.tv",
+   "o": "pk",
+   "g": "ur",
+   "r": "south-asia"
+  },
+  {
+   "n": "ARY Urdu",
+   "h": "https://urdu.arynews.tv",
+   "o": "pk",
+   "g": "ur",
+   "r": "south-asia"
+  },
+  {
+   "n": "BBC Urdu",
+   "h": "https://www.bbc.com/urdu",
+   "o": "pk",
+   "g": "ur",
+   "r": "south-asia"
+  },
+  {
+   "n": "Independent Urdu",
+   "h": "https://www.independenturdu.com",
+   "o": "pk",
+   "g": "ur",
+   "r": "south-asia"
+  },
+  {
+   "n": "VOA Urdu",
+   "h": "https://www.urduvoa.com",
+   "o": "pk",
+   "g": "ur",
+   "r": "south-asia"
+  },
+  {
+   "n": "ProPakistani",
+   "h": "https://propakistani.pk",
+   "o": "pk",
+   "g": "en",
+   "r": "south-asia"
+  },
+  {
+   "n": "The Balochistan Post",
+   "h": "https://thebalochistanpost.net",
+   "o": "pk",
+   "g": "en",
+   "r": "south-asia"
+  },
+  {
+   "n": "Ummat",
+   "h": "https://www.ummat.net",
+   "o": "pk",
+   "g": "ur",
+   "r": "south-asia"
+  },
+  {
+   "n": "Mashriq TV",
+   "h": "https://mashriqtv.pk",
+   "o": "pk",
+   "g": "ur",
+   "r": "south-asia"
+  },
+  {
+   "n": "The Hill",
+   "h": "https://thehill.com",
+   "o": "intl",
+   "g": "en",
+   "r": "global"
+  },
+  {
+   "n": "Fox News",
+   "h": "https://www.foxnews.com",
+   "o": "intl",
+   "g": "en",
+   "r": "global"
+  },
+  {
+   "n": "CNBC",
+   "h": "https://www.cnbc.com",
+   "o": "intl",
+   "g": "en",
+   "r": "global"
+  },
+  {
+   "n": "Forbes",
+   "h": "https://www.forbes.com",
+   "o": "intl",
+   "g": "en",
+   "r": "global"
+  },
+  {
+   "n": "Business Insider",
+   "h": "https://www.businessinsider.com",
+   "o": "intl",
+   "g": "en",
+   "r": "global"
+  },
+  {
+   "n": "MarketWatch",
+   "h": "https://www.marketwatch.com",
+   "o": "intl",
+   "g": "en",
+   "r": "global"
+  },
+  {
+   "n": "Vox",
+   "h": "https://www.vox.com",
+   "o": "intl",
+   "g": "en",
+   "r": "global"
+  },
+  {
+   "n": "The Atlantic",
+   "h": "https://www.theatlantic.com",
+   "o": "intl",
+   "g": "en",
+   "r": "global"
+  },
+  {
+   "n": "The New Yorker",
+   "h": "https://www.newyorker.com",
+   "o": "intl",
+   "g": "en",
+   "r": "global"
+  },
+  {
+   "n": "ProPublica",
+   "h": "https://www.propublica.org",
+   "o": "intl",
+   "g": "en",
+   "r": "global"
+  },
+  {
+   "n": "PBS NewsHour",
+   "h": "https://www.pbs.org/newshour",
+   "o": "intl",
+   "g": "en",
+   "r": "global"
+  },
+  {
+   "n": "Voice of America",
+   "h": "https://www.voanews.com",
+   "o": "intl",
+   "g": "en",
+   "r": "global"
+  },
+  {
+   "n": "The Conversation",
+   "h": "https://theconversation.com",
+   "o": "intl",
+   "g": "en",
+   "r": "global"
+  },
+  {
+   "n": "Foreign Policy",
+   "h": "https://foreignpolicy.com",
+   "o": "intl",
+   "g": "en",
+   "r": "global"
+  },
+  {
+   "n": "TRT World",
+   "h": "https://www.trtworld.com",
+   "o": "intl",
+   "g": "en",
+   "r": "global"
+  },
+  {
+   "n": "Global Times",
+   "h": "https://www.globaltimes.cn",
+   "o": "intl",
+   "g": "en",
+   "r": "global"
+  },
+  {
+   "n": "Los Angeles Times",
+   "h": "https://www.latimes.com",
+   "o": "intl",
+   "g": "en",
+   "r": "americas"
+  },
+  {
+   "n": "Chicago Tribune",
+   "h": "https://www.chicagotribune.com",
+   "o": "intl",
+   "g": "en",
+   "r": "americas"
+  },
+  {
+   "n": "The Boston Globe",
+   "h": "https://www.bostonglobe.com",
+   "o": "intl",
+   "g": "en",
+   "r": "americas"
+  },
+  {
+   "n": "New York Post",
+   "h": "https://nypost.com",
+   "o": "intl",
+   "g": "en",
+   "r": "americas"
+  },
+  {
+   "n": "Miami Herald",
+   "h": "https://www.miamiherald.com",
+   "o": "intl",
+   "g": "en",
+   "r": "americas"
+  },
+  {
+   "n": "CTV News",
+   "h": "https://www.ctvnews.ca",
+   "o": "intl",
+   "g": "en",
+   "r": "americas"
+  },
+  {
+   "n": "Global News",
+   "h": "https://globalnews.ca",
+   "o": "intl",
+   "g": "en",
+   "r": "americas"
+  },
+  {
+   "n": "Montreal Gazette",
+   "h": "https://montrealgazette.com",
+   "o": "intl",
+   "g": "en",
+   "r": "americas"
+  },
+  {
+   "n": "Jamaica Observer",
+   "h": "https://www.jamaicaobserver.com",
+   "o": "intl",
+   "g": "en",
+   "r": "americas"
+  },
+  {
+   "n": "Jamaica Gleaner",
+   "h": "https://jamaica-gleaner.com",
+   "o": "intl",
+   "g": "en",
+   "r": "americas"
+  },
+  {
+   "n": "Trinidad Guardian",
+   "h": "https://www.guardian.co.tt",
+   "o": "intl",
+   "g": "en",
+   "r": "americas"
+  },
+  {
+   "n": "Infobae",
+   "h": "https://www.infobae.com",
+   "o": "intl",
+   "g": "es",
+   "r": "americas"
+  },
+  {
+   "n": "El Tiempo",
+   "h": "https://www.eltiempo.com",
+   "o": "intl",
+   "g": "es",
+   "r": "americas"
+  },
+  {
+   "n": "El Comercio",
+   "h": "https://elcomercio.pe",
+   "o": "intl",
+   "g": "es",
+   "r": "americas"
+  },
+  {
+   "n": "Clarin",
+   "h": "https://www.clarin.com",
+   "o": "intl",
+   "g": "es",
+   "r": "americas"
+  },
+  {
+   "n": "Milenio",
+   "h": "https://www.milenio.com",
+   "o": "intl",
+   "g": "es",
+   "r": "americas"
+  },
+  {
+   "n": "La Jornada",
+   "h": "https://www.jornada.com.mx",
+   "o": "intl",
+   "g": "es",
+   "r": "americas"
+  },
+  {
+   "n": "Estadao",
+   "h": "https://www.estadao.com.br",
+   "o": "intl",
+   "g": "pt",
+   "r": "americas"
+  },
+  {
+   "n": "G1",
+   "h": "https://g1.globo.com",
+   "o": "intl",
+   "g": "pt",
+   "r": "americas"
+  },
+  {
+   "n": "UOL Noticias",
+   "h": "https://noticias.uol.com.br",
+   "o": "intl",
+   "g": "pt",
+   "r": "americas"
+  },
+  {
+   "n": "Bild",
+   "h": "https://www.bild.de",
+   "o": "intl",
+   "g": "de",
+   "r": "europe"
+  },
+  {
+   "n": "Sueddeutsche Zeitung",
+   "h": "https://www.sueddeutsche.de",
+   "o": "intl",
+   "g": "de",
+   "r": "europe"
+  },
+  {
+   "n": "FAZ",
+   "h": "https://www.faz.net",
+   "o": "intl",
+   "g": "de",
+   "r": "europe"
+  },
+  {
+   "n": "Corriere della Sera",
+   "h": "https://www.corriere.it",
+   "o": "intl",
+   "g": "it",
+   "r": "europe"
+  },
+  {
+   "n": "La Repubblica",
+   "h": "https://www.repubblica.it",
+   "o": "intl",
+   "g": "it",
+   "r": "europe"
+  },
+  {
+   "n": "ANSA",
+   "h": "https://www.ansa.it",
+   "o": "intl",
+   "g": "it",
+   "r": "europe"
+  },
+  {
+   "n": "ABC Spain",
+   "h": "https://www.abc.es",
+   "o": "intl",
+   "g": "es",
+   "r": "europe"
+  },
+  {
+   "n": "El Mundo",
+   "h": "https://www.elmundo.es",
+   "o": "intl",
+   "g": "es",
+   "r": "europe"
+  },
+  {
+   "n": "La Vanguardia",
+   "h": "https://www.lavanguardia.com",
+   "o": "intl",
+   "g": "es",
+   "r": "europe"
+  },
+  {
+   "n": "Le Parisien",
+   "h": "https://www.leparisien.fr",
+   "o": "intl",
+   "g": "fr",
+   "r": "europe"
+  },
+  {
+   "n": "Liberation",
+   "h": "https://www.liberation.fr",
+   "o": "intl",
+   "g": "fr",
+   "r": "europe"
+  },
+  {
+   "n": "France Info",
+   "h": "https://www.francetvinfo.fr",
+   "o": "intl",
+   "g": "fr",
+   "r": "europe"
+  },
+  {
+   "n": "NOS",
+   "h": "https://nos.nl",
+   "o": "intl",
+   "g": "nl",
+   "r": "europe"
+  },
+  {
+   "n": "DutchNews",
+   "h": "https://www.dutchnews.nl",
+   "o": "intl",
+   "g": "en",
+   "r": "europe"
+  },
+  {
+   "n": "NL Times",
+   "h": "https://nltimes.nl",
+   "o": "intl",
+   "g": "en",
+   "r": "europe"
+  },
+  {
+   "n": "SVT",
+   "h": "https://www.svt.se",
+   "o": "intl",
+   "g": "sv",
+   "r": "europe"
+  },
+  {
+   "n": "Aftonbladet",
+   "h": "https://www.aftonbladet.se",
+   "o": "intl",
+   "g": "sv",
+   "r": "europe"
+  },
+  {
+   "n": "Yle",
+   "h": "https://yle.fi",
+   "o": "intl",
+   "g": "fi",
+   "r": "europe"
+  },
+  {
+   "n": "NRK",
+   "h": "https://www.nrk.no",
+   "o": "intl",
+   "g": "no",
+   "r": "europe"
+  },
+  {
+   "n": "DR",
+   "h": "https://www.dr.dk",
+   "o": "intl",
+   "g": "da",
+   "r": "europe"
+  },
+  {
+   "n": "TVP World",
+   "h": "https://tvpworld.com",
+   "o": "intl",
+   "g": "en",
+   "r": "europe"
+  },
+  {
+   "n": "Notes From Poland",
+   "h": "https://notesfrompoland.com",
+   "o": "intl",
+   "g": "en",
+   "r": "europe"
+  },
+  {
+   "n": "Kyiv Post",
+   "h": "https://www.kyivpost.com",
+   "o": "intl",
+   "g": "en",
+   "r": "europe"
+  },
+  {
+   "n": "Ukrainska Pravda",
+   "h": "https://www.pravda.com.ua",
+   "o": "intl",
+   "g": "uk",
+   "r": "europe"
+  },
+  {
+   "n": "Hungary Today",
+   "h": "https://hungarytoday.hu",
+   "o": "intl",
+   "g": "en",
+   "r": "europe"
+  },
+  {
+   "n": "Euractiv",
+   "h": "https://www.euractiv.com",
+   "o": "intl",
+   "g": "en",
+   "r": "europe"
+  },
+  {
+   "n": "EUobserver",
+   "h": "https://euobserver.com",
+   "o": "intl",
+   "g": "en",
+   "r": "europe"
+  },
+  {
+   "n": "ITV News",
+   "h": "https://www.itv.com/news",
+   "o": "intl",
+   "g": "en",
+   "r": "europe"
+  },
+  {
+   "n": "Channel 4 News",
+   "h": "https://www.channel4.com/news",
+   "o": "intl",
+   "g": "en",
+   "r": "europe"
+  },
+  {
+   "n": "The Sun",
+   "h": "https://www.thesun.co.uk",
+   "o": "intl",
+   "g": "en",
+   "r": "europe"
+  },
+  {
+   "n": "Daily Express",
+   "h": "https://www.express.co.uk",
+   "o": "intl",
+   "g": "en",
+   "r": "europe"
+  },
+  {
+   "n": "Metro",
+   "h": "https://metro.co.uk",
+   "o": "intl",
+   "g": "en",
+   "r": "europe"
+  },
+  {
+   "n": "Mirror",
+   "h": "https://www.mirror.co.uk",
+   "o": "intl",
+   "g": "en",
+   "r": "europe"
+  },
+  {
+   "n": "The Scotsman",
+   "h": "https://www.scotsman.com",
+   "o": "intl",
+   "g": "en",
+   "r": "europe"
+  },
+  {
+   "n": "Belfast Telegraph",
+   "h": "https://www.belfasttelegraph.co.uk",
+   "o": "intl",
+   "g": "en",
+   "r": "europe"
+  },
+  {
+   "n": "Brisbane Times",
+   "h": "https://www.brisbanetimes.com.au",
+   "o": "intl",
+   "g": "en",
+   "r": "asia-pacific"
+  },
+  {
+   "n": "The Australian",
+   "h": "https://www.theaustralian.com.au",
+   "o": "intl",
+   "g": "en",
+   "r": "asia-pacific"
+  },
+  {
+   "n": "9News",
+   "h": "https://www.9news.com.au",
+   "o": "intl",
+   "g": "en",
+   "r": "asia-pacific"
+  },
+  {
+   "n": "7NEWS",
+   "h": "https://7news.com.au",
+   "o": "intl",
+   "g": "en",
+   "r": "asia-pacific"
+  },
+  {
+   "n": "news.com.au",
+   "h": "https://www.news.com.au",
+   "o": "intl",
+   "g": "en",
+   "r": "asia-pacific"
+  },
+  {
+   "n": "1News",
+   "h": "https://www.1news.co.nz",
+   "o": "intl",
+   "g": "en",
+   "r": "asia-pacific"
+  },
+  {
+   "n": "Fiji Times",
+   "h": "https://www.fijitimes.com",
+   "o": "intl",
+   "g": "en",
+   "r": "asia-pacific"
+  },
+  {
+   "n": "PNG Post-Courier",
+   "h": "https://postcourier.com.pg",
+   "o": "intl",
+   "g": "en",
+   "r": "asia-pacific"
+  },
+  {
+   "n": "Japan Today",
+   "h": "https://japantoday.com",
+   "o": "intl",
+   "g": "en",
+   "r": "asia-pacific"
+  },
+  {
+   "n": "Mainichi",
+   "h": "https://mainichi.jp/english",
+   "o": "intl",
+   "g": "en",
+   "r": "asia-pacific"
+  },
+  {
+   "n": "The Asahi Shimbun",
+   "h": "https://www.asahi.com/ajw",
+   "o": "intl",
+   "g": "en",
+   "r": "asia-pacific"
+  },
+  {
+   "n": "Korea JoongAng Daily",
+   "h": "https://koreajoongangdaily.joins.com",
+   "o": "intl",
+   "g": "en",
+   "r": "asia-pacific"
+  },
+  {
+   "n": "Chosun Ilbo English",
+   "h": "https://english.chosun.com",
+   "o": "intl",
+   "g": "en",
+   "r": "asia-pacific"
+  },
+  {
+   "n": "The Hankyoreh English",
+   "h": "https://english.hani.co.kr",
+   "o": "intl",
+   "g": "en",
+   "r": "asia-pacific"
+  },
+  {
+   "n": "Taipei Times",
+   "h": "https://www.taipeitimes.com",
+   "o": "intl",
+   "g": "en",
+   "r": "asia-pacific"
+  },
+  {
+   "n": "Focus Taiwan",
+   "h": "https://focustaiwan.tw",
+   "o": "intl",
+   "g": "en",
+   "r": "asia-pacific"
+  },
+  {
+   "n": "Hong Kong Free Press",
+   "h": "https://hongkongfp.com",
+   "o": "intl",
+   "g": "en",
+   "r": "asia-pacific"
+  },
+  {
+   "n": "VietnamPlus",
+   "h": "https://en.vietnamplus.vn",
+   "o": "intl",
+   "g": "en",
+   "r": "asia-pacific"
+  },
+  {
+   "n": "VnExpress International",
+   "h": "https://e.vnexpress.net",
+   "o": "intl",
+   "g": "en",
+   "r": "asia-pacific"
+  },
+  {
+   "n": "Thai PBS World",
+   "h": "https://www.thaipbsworld.com",
+   "o": "intl",
+   "g": "en",
+   "r": "asia-pacific"
+  },
+  {
+   "n": "The Nation Thailand",
+   "h": "https://www.nationthailand.com",
+   "o": "intl",
+   "g": "en",
+   "r": "asia-pacific"
+  },
+  {
+   "n": "Jakarta Globe",
+   "h": "https://jakartaglobe.id",
+   "o": "intl",
+   "g": "en",
+   "r": "asia-pacific"
+  },
+  {
+   "n": "Tempo English",
+   "h": "https://en.tempo.co",
+   "o": "intl",
+   "g": "en",
+   "r": "asia-pacific"
+  },
+  {
+   "n": "Antara News",
+   "h": "https://en.antaranews.com",
+   "o": "intl",
+   "g": "en",
+   "r": "asia-pacific"
+  },
+  {
+   "n": "Manila Bulletin",
+   "h": "https://mb.com.ph",
+   "o": "intl",
+   "g": "en",
+   "r": "asia-pacific"
+  },
+  {
+   "n": "The Philippine Star",
+   "h": "https://www.philstar.com",
+   "o": "intl",
+   "g": "en",
+   "r": "asia-pacific"
+  },
+  {
+   "n": "GMA News",
+   "h": "https://www.gmanetwork.com/news",
+   "o": "intl",
+   "g": "en",
+   "r": "asia-pacific"
+  },
+  {
+   "n": "ABS-CBN News",
+   "h": "https://news.abs-cbn.com",
+   "o": "intl",
+   "g": "en",
+   "r": "asia-pacific"
+  },
+  {
+   "n": "Malay Mail",
+   "h": "https://www.malaymail.com",
+   "o": "intl",
+   "g": "en",
+   "r": "asia-pacific"
+  },
+  {
+   "n": "Free Malaysia Today",
+   "h": "https://www.freemalaysiatoday.com",
+   "o": "intl",
+   "g": "en",
+   "r": "asia-pacific"
+  },
+  {
+   "n": "New Straits Times",
+   "h": "https://www.nst.com.my",
+   "o": "intl",
+   "g": "en",
+   "r": "asia-pacific"
+  },
+  {
+   "n": "The Edge Malaysia",
+   "h": "https://theedgemalaysia.com",
+   "o": "intl",
+   "g": "en",
+   "r": "asia-pacific"
+  },
+  {
+   "n": "TODAY Singapore",
+   "h": "https://www.todayonline.com",
+   "o": "intl",
+   "g": "en",
+   "r": "asia-pacific"
+  },
+  {
+   "n": "Mothership",
+   "h": "https://mothership.sg",
+   "o": "intl",
+   "g": "en",
+   "r": "asia-pacific"
+  },
+  {
+   "n": "Phnom Penh Post",
+   "h": "https://www.phnompenhpost.com",
+   "o": "intl",
+   "g": "en",
+   "r": "asia-pacific"
+  },
+  {
+   "n": "Khmer Times",
+   "h": "https://www.khmertimeskh.com",
+   "o": "intl",
+   "g": "en",
+   "r": "asia-pacific"
+  },
+  {
+   "n": "Myanmar Now",
+   "h": "https://myanmar-now.org/en",
+   "o": "intl",
+   "g": "en",
+   "r": "asia-pacific"
+  },
+  {
+   "n": "The Irrawaddy",
+   "h": "https://www.irrawaddy.com",
+   "o": "intl",
+   "g": "en",
+   "r": "asia-pacific"
+  },
+  {
+   "n": "Mizzima",
+   "h": "https://eng.mizzima.com",
+   "o": "intl",
+   "g": "en",
+   "r": "asia-pacific"
+  },
+  {
+   "n": "Daily Star Lebanon",
+   "h": "https://www.dailystar.com.lb",
+   "o": "intl",
+   "g": "en",
+   "r": "middle-east"
+  },
+  {
+   "n": "L'Orient Today",
+   "h": "https://today.lorientlejour.com",
+   "o": "intl",
+   "g": "en",
+   "r": "middle-east"
+  },
+  {
+   "n": "The Jordan Times",
+   "h": "https://www.jordantimes.com",
+   "o": "intl",
+   "g": "en",
+   "r": "middle-east"
+  },
+  {
+   "n": "Kuwait Times",
+   "h": "https://www.kuwaittimes.com",
+   "o": "intl",
+   "g": "en",
+   "r": "middle-east"
+  },
+  {
+   "n": "Times of Oman",
+   "h": "https://timesofoman.com",
+   "o": "intl",
+   "g": "en",
+   "r": "middle-east"
+  },
+  {
+   "n": "The Peninsula Qatar",
+   "h": "https://thepeninsulaqatar.com",
+   "o": "intl",
+   "g": "en",
+   "r": "middle-east"
+  },
+  {
+   "n": "Al Bawaba",
+   "h": "https://www.albawaba.com",
+   "o": "intl",
+   "g": "en",
+   "r": "middle-east"
+  },
+  {
+   "n": "Iran International",
+   "h": "https://www.iranintl.com/en",
+   "o": "intl",
+   "g": "en",
+   "r": "middle-east"
+  },
+  {
+   "n": "Asharq Al-Awsat",
+   "h": "https://english.aawsat.com",
+   "o": "intl",
+   "g": "en",
+   "r": "middle-east"
+  },
+  {
+   "n": "Arab Times Kuwait",
+   "h": "https://www.arabtimesonline.com",
+   "o": "intl",
+   "g": "en",
+   "r": "middle-east"
+  },
+  {
+   "n": "Daily News Egypt",
+   "h": "https://www.dailynewsegypt.com",
+   "o": "intl",
+   "g": "en",
+   "r": "middle-east"
+  },
+  {
+   "n": "The Standard Kenya",
+   "h": "https://www.standardmedia.co.ke",
+   "o": "intl",
+   "g": "en",
+   "r": "africa"
+  },
+  {
+   "n": "The Star Kenya",
+   "h": "https://www.the-star.co.ke",
+   "o": "intl",
+   "g": "en",
+   "r": "africa"
+  },
+  {
+   "n": "Business Daily Africa",
+   "h": "https://www.businessdailyafrica.com",
+   "o": "intl",
+   "g": "en",
+   "r": "africa"
+  },
+  {
+   "n": "Daily Monitor Uganda",
+   "h": "https://www.monitor.co.ug",
+   "o": "intl",
+   "g": "en",
+   "r": "africa"
+  },
+  {
+   "n": "The Guardian Nigeria",
+   "h": "https://guardian.ng",
+   "o": "intl",
+   "g": "en",
+   "r": "africa"
+  },
+  {
+   "n": "Daily Trust",
+   "h": "https://dailytrust.com",
+   "o": "intl",
+   "g": "en",
+   "r": "africa"
+  },
+  {
+   "n": "TheCable",
+   "h": "https://www.thecable.ng",
+   "o": "intl",
+   "g": "en",
+   "r": "africa"
+  },
+  {
+   "n": "Sahara Reporters",
+   "h": "https://saharareporters.com",
+   "o": "intl",
+   "g": "en",
+   "r": "africa"
+  },
+  {
+   "n": "Pulse Nigeria",
+   "h": "https://www.pulse.ng",
+   "o": "intl",
+   "g": "en",
+   "r": "africa"
+  },
+  {
+   "n": "Citi Newsroom",
+   "h": "https://citinewsroom.com",
+   "o": "intl",
+   "g": "en",
+   "r": "africa"
+  },
+  {
+   "n": "MyJoyOnline",
+   "h": "https://www.myjoyonline.com",
+   "o": "intl",
+   "g": "en",
+   "r": "africa"
+  },
+  {
+   "n": "The Herald Zimbabwe",
+   "h": "https://www.herald.co.zw",
+   "o": "intl",
+   "g": "en",
+   "r": "africa"
+  },
+  {
+   "n": "TimesLIVE",
+   "h": "https://www.timeslive.co.za",
+   "o": "intl",
+   "g": "en",
+   "r": "africa"
+  },
+  {
+   "n": "Sowetan Live",
+   "h": "https://www.sowetanlive.co.za",
+   "o": "intl",
+   "g": "en",
+   "r": "africa"
+  },
+  {
+   "n": "EWN",
+   "h": "https://ewn.co.za",
+   "o": "intl",
+   "g": "en",
+   "r": "africa"
+  },
+  {
+   "n": "SABC News",
+   "h": "https://www.sabcnews.com",
+   "o": "intl",
+   "g": "en",
+   "r": "africa"
+  },
+  {
+   "n": "The Namibian",
+   "h": "https://www.namibian.com.na",
+   "o": "intl",
+   "g": "en",
+   "r": "africa"
+  },
+  {
+   "n": "Morocco World News",
+   "h": "https://www.moroccoworldnews.com",
+   "o": "intl",
+   "g": "en",
+   "r": "africa"
+  },
+  {
+   "n": "My Republica",
+   "h": "https://myrepublica.nagariknetwork.com",
+   "o": "intl",
+   "g": "en",
+   "r": "south-asia"
+  },
+  {
+   "n": "Online Khabar English",
+   "h": "https://english.onlinekhabar.com",
+   "o": "intl",
+   "g": "en",
+   "r": "south-asia"
+  },
+  {
+   "n": "The Rising Nepal",
+   "h": "https://risingnepaldaily.com",
+   "o": "intl",
+   "g": "en",
+   "r": "south-asia"
+  },
+  {
+   "n": "Daily News Sri Lanka",
+   "h": "https://www.dailynews.lk",
+   "o": "intl",
+   "g": "en",
+   "r": "south-asia"
+  },
+  {
+   "n": "The Island Sri Lanka",
+   "h": "https://island.lk",
+   "o": "intl",
+   "g": "en",
+   "r": "south-asia"
+  },
+  {
+   "n": "Ada Derana",
+   "h": "https://www.adaderana.lk",
+   "o": "intl",
+   "g": "en",
+   "r": "south-asia"
+  },
+  {
+   "n": "NewsFirst Sri Lanka",
+   "h": "https://www.newsfirst.lk",
+   "o": "intl",
+   "g": "en",
+   "r": "south-asia"
+  },
+  {
+   "n": "EconomyNext",
+   "h": "https://economynext.com",
+   "o": "intl",
+   "g": "en",
+   "r": "south-asia"
+  },
+  {
+   "n": "Colombo Gazette",
+   "h": "https://colombogazette.com",
+   "o": "intl",
+   "g": "en",
+   "r": "south-asia"
+  },
+  {
+   "n": "Sun Online Maldives",
+   "h": "https://sun.mv/english",
+   "o": "intl",
+   "g": "en",
+   "r": "south-asia"
+  },
+  {
+   "n": "Kuensel",
+   "h": "https://kuenselonline.com",
+   "o": "intl",
+   "g": "en",
+   "r": "south-asia"
+  },
+  {
+   "n": "Pajhwok Afghan News",
+   "h": "https://pajhwok.com",
+   "o": "intl",
+   "g": "en",
+   "r": "south-asia"
+  },
+  {
+   "n": "Ariana News",
+   "h": "https://ariananews.af",
+   "o": "intl",
+   "g": "en",
+   "r": "south-asia"
+  },
+  {
+   "n": "Khaama Press",
+   "h": "https://www.khaama.com",
+   "o": "intl",
+   "g": "en",
+   "r": "south-asia"
+  },
+  {
+   "n": "Amu TV",
+   "h": "https://amu.tv",
+   "o": "intl",
+   "g": "en",
+   "r": "south-asia"
   }
  ],
  "topics": [
@@ -2032,7 +3630,7 @@
    "r": "south-asia",
    "g": "ur",
    "c": "weather",
-   "q": "(موسم OR سیلاب OR بارش OR گرمی OR طوفان) پاکستان"
+   "q": "موسم پاکستان بارش"
   },
   {
    "id": "wx-intl",
