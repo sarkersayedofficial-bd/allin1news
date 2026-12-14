@@ -8,6 +8,8 @@
 import fs from "node:fs";
 
 const OUT = process.env.OUT_FILE || "docs/data/news.json";
+// Stories older than 24 hours live in a second file so the page opens fast.
+const OUT_OLDER = process.env.OUT_OLDER_FILE || OUT.replace(/news\.json$/, "news-3d.json");
 const FEEDS = process.env.FEEDS_FILE || "feeds.json";
 const TIMEOUT_MS = Number(process.env.FETCH_TIMEOUT_MS || 10000);
 const RETRIES = Number(process.env.FETCH_RETRIES ?? 1);
@@ -23,7 +25,7 @@ const KEEP_MS = 3 * 24 * 60 * 60 * 1000;
 const OFFLINE_AFTER = 48 * 60 * 60 * 1000;
 const MAX_FUTURE = 60 * 60 * 1000;
 const MAX_PER_FEED = 40;
-const MAX_TOTAL = 7000;
+const MAX_TOTAL = 30000;
 // Many news sites answer 403 to unknown bots, so the request looks like a normal browser.
 const UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 AllIn1NewsReader/3.0";
@@ -573,6 +575,13 @@ async function grabTopic(topic) {
 
 let previousItems = [];
 let previousSources = new Map();
+let previousOlder = [];
+if (fs.existsSync(OUT_OLDER)) {
+  try {
+    const olderFile = JSON.parse(fs.readFileSync(OUT_OLDER, "utf8"));
+    previousOlder = Array.isArray(olderFile.items) ? olderFile.items : [];
+  } catch {}
+}
 
 if (fs.existsSync(OUT)) {
   try {
@@ -668,6 +677,7 @@ function consider(item, preferNew) {
 }
 
 for (const item of previousItems) consider(item, false);
+for (const item of previousOlder) consider(item, false);
 for (const item of freshItems) consider(item, true);
 
 // Remove the same story from the same publisher when it came through
@@ -844,19 +854,32 @@ for (const item of items) {
 
 fs.mkdirSync(OUT.replace(/[^/]+$/, "") || ".", { recursive: true });
 
+const recent = items.filter(i => now - i.d < DAY_MS);
+const older = items.filter(i => now - i.d >= DAY_MS);
+const stamp = JSON.stringify(new Date().toISOString());
+
 const body =
-  `{"updated":${JSON.stringify(new Date().toISOString())},\n` +
+  `{"updated":${stamp},\n` +
   `"summary":${JSON.stringify(summary)},\n` +
   `"sources":[\n${sources.map(s => JSON.stringify(s)).join(",\n")}\n],\n` +
-  `"items":[\n${items.map(i => JSON.stringify(i)).join(",\n")}\n]}\n`;
+  `"olderFile":"news-3d.json",\n` +
+  `"items":[\n${recent.map(i => JSON.stringify(i)).join(",\n")}\n]}\n`;
 
-const tmp = `${OUT}.tmp`;
-fs.writeFileSync(tmp, body);
-JSON.parse(fs.readFileSync(tmp, "utf8")); // never publish broken JSON
-fs.renameSync(tmp, OUT);
+const olderBody =
+  `{"updated":${stamp},\n` +
+  `"items":[\n${older.map(i => JSON.stringify(i)).join(",\n")}\n]}\n`;
+
+function writeJson(file, text) {
+  const tmp = `${file}.tmp`;
+  fs.writeFileSync(tmp, text);
+  JSON.parse(fs.readFileSync(tmp, "utf8")); // never publish broken JSON
+  fs.renameSync(tmp, file);
+}
+writeJson(OUT_OLDER, olderBody); // older file first: a reader never sees a gap
+writeJson(OUT, body);
 
 console.log("");
-console.log(`Stories: ${items.length} (weather: ${summary.weatherItems})`);
+console.log(`Stories: ${items.length} (last 24h: ${recent.length}, older: ${older.length}; weather: ${summary.weatherItems})`);
 console.log(`Publishers active/failed/offline: ${summary.activePublishers}/${summary.failedPublishers}/${summary.offlinePublishers} of ${sources.length}`);
 console.log(`Feeds OK/failed: ${summary.successfulFeeds}/${summary.failedFeeds}`);
 console.log(`File size: ${(body.length / 1024).toFixed(0)} KB, took ${((Date.now() - startedAt) / 1000).toFixed(0)}s`);

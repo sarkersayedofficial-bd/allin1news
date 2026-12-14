@@ -8,6 +8,7 @@ on:
       - main
     paths-ignore:
       - docs/data/news.json
+      - docs/data/news-3d.json
 
   # No "schedule" here on purpose: the 30 minute timer is a Cloudflare Worker
   # that starts this workflow through workflow_dispatch.
@@ -73,7 +74,7 @@ jobs:
           git config user.name "allin1news-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          git add docs/data/news.json
+          git add docs/data/news.json docs/data/news-3d.json
 
           if git diff --cached --quiet; then
             echo "No news changes detected."

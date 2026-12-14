@@ -412,6 +412,7 @@ html[data-theme="dark"] .backtop{color:var(--brand)}
 <script>
 "use strict";
 const DATA_URL="data/news.json";
+const OLDER_URL="data/news-3d.json";
 
 const I18N={
 bn:{
@@ -777,6 +778,25 @@ function renderDirectory(){
 }
 
 /* ---------- loading ---------- */
+// The first file holds the last 24 hours. Older stories are fetched once,
+// only when the 3-day view or a search needs them.
+let olderState=0; // 0 = not loaded, 1 = loading, 2 = loaded
+async function loadOlder(){
+  if(olderState!==0||!loaded)return;
+  olderState=1;
+  try{
+    const r=await fetch(OLDER_URL,{cache:"no-cache"});
+    if(!r.ok)throw new Error("HTTP "+r.status);
+    const d=await r.json();
+    const have=new Set(data.items.map(i=>i.l));
+    for(const i of Array.isArray(d.items)?d.items:[]){
+      if(have.has(i.l))continue;
+      i.o=i.o||"bd";i.r=i.r||"south-asia";data.items.push(i);
+    }
+    olderState=2;render();
+  }catch{olderState=0}
+}
+const needsOlder=()=>period==="days3"||search.length>0;
 async function loadNews(manual){
   const btn=$("refreshBtn");btn.classList.add("spin");
   try{
@@ -784,9 +804,10 @@ async function loadNews(manual){
     if(!r.ok)throw new Error("HTTP "+r.status);
     const d=await r.json();
     data={items:Array.isArray(d.items)?d.items:[],sources:Array.isArray(d.sources)?d.sources:[],summary:d.summary||{},updated:d.updated};
-    loaded=true;failed=false;pubHost=new Map();
+    loaded=true;failed=false;pubHost=new Map();olderState=0;
     for(const i of data.items){i.o=i.o||"bd";i.r=i.r||"south-asia"}
     migrateOldBookmarks();
+    if(needsOlder())loadOlder();
     $("liveDot").classList.remove("bad");
     $("updatedText").textContent=formatUpdated(d.updated);
     render(true);
@@ -815,7 +836,7 @@ document.addEventListener("click",e=>{
   const ct=el.closest("[data-cat]");
   if(ct){category=ct.dataset.cat;limit=PAGE;render();ct.scrollIntoView({inline:"center",block:"nearest",behavior:"smooth"});return}
   const pe=el.closest("[data-period]");
-  if(pe){period=pe.dataset.period;limit=PAGE;render();return}
+  if(pe){period=pe.dataset.period;limit=PAGE;render();if(needsOlder())loadOlder();return}
   const bm=el.closest("[data-bookmark]");
   if(bm){
     const key=bm.dataset.bookmark;
@@ -837,7 +858,7 @@ document.addEventListener("click",e=>{
 $("themeBtn").addEventListener("click",()=>{theme=theme==="dark"?"light":"dark";applyTheme()});
 $("refreshBtn").addEventListener("click",()=>loadNews(true));
 let searchTimer;
-$("searchInput").addEventListener("input",e=>{clearTimeout(searchTimer);searchTimer=setTimeout(()=>{search=e.target.value.trim();limit=PAGE;render()},120)});
+$("searchInput").addEventListener("input",e=>{clearTimeout(searchTimer);searchTimer=setTimeout(()=>{search=e.target.value.trim();limit=PAGE;render();if(needsOlder())loadOlder()},120)});
 $("loadMore").addEventListener("click",()=>{limit+=PAGE;render()});
 $("savedToggle").addEventListener("click",()=>{savedOnly=!savedOnly;limit=PAGE;render()});
 $("sortSelect").addEventListener("change",e=>{sortMode=e.target.value;render()});

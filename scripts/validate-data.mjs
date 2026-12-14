@@ -8,6 +8,11 @@ const MIN_STORIES = Number(process.env.MIN_STORIES || 50);
 if (!fs.existsSync(file)) throw new Error(`${file} was not generated.`);
 
 const data = JSON.parse(fs.readFileSync(file, "utf8"));
+const olderFile = process.env.OUT_OLDER_FILE || file.replace(/news\.json$/, "news-3d.json");
+if (!fs.existsSync(olderFile)) throw new Error(`${olderFile} was not generated.`);
+const older = JSON.parse(fs.readFileSync(olderFile, "utf8"));
+if (!older || !Array.isArray(older.items)) throw new Error("Invalid older news items array.");
+data.items = [...data.items, ...older.items];
 
 if (!data || !Array.isArray(data.items)) throw new Error("Invalid news items array.");
 if (!Array.isArray(data.sources)) throw new Error("Invalid news sources array.");
