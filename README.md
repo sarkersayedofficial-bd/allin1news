@@ -17,7 +17,8 @@ A bilingual (Bengali and English) news aggregator. It shows headlines, the publi
 ```text
 .github/workflows/update-news.yml   schedule, push and manual trigger
 docs/index.html                     the website (GitHub Pages)
-docs/data/news.json                 generated news data
+docs/data/news.json                 last 24 hours + sources (generated)
+docs/data/news-3d.json              older stories, loaded on demand (generated)
 docs/logo-light.png, logo-dark.png, favicon.png, apple-touch-icon.png
 scripts/fetch.mjs                   news fetcher
 scripts/validate-feeds.mjs          feed list and live feed validator
