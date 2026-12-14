@@ -18,7 +18,8 @@ const MIN_STORIES = Number(process.env.MIN_STORIES || 50);
 const GN_GAP_MS = Number(process.env.GN_GAP_MS ?? 1000);
 const GN_RETRIES = Number(process.env.GN_RETRIES ?? 3);
 
-const WEEK = 7 * 24 * 60 * 60 * 1000;
+// Stories are kept for 3 days (the site shows 24 hours or 3 days).
+const KEEP_MS = 3 * 24 * 60 * 60 * 1000;
 const OFFLINE_AFTER = 48 * 60 * 60 * 1000;
 const MAX_FUTURE = 60 * 60 * 1000;
 const MAX_PER_FEED = 40;
@@ -359,7 +360,7 @@ function parseFeed(xml, paper, feedUrl, opts = {}) {
       continue;
     }
 
-    if (published < now - WEEK || published > now + MAX_FUTURE) continue;
+    if (published < now - KEEP_MS || published > now + MAX_FUTURE) continue;
     if (published > now) published = now;
 
     let publisher = paper.n;
@@ -415,7 +416,7 @@ function parseFeed(xml, paper, feedUrl, opts = {}) {
     if (items.length >= MAX_PER_FEED) break;
   }
 
-  if (!items.length) throw new Error("no valid items from the last 7 days");
+  if (!items.length) throw new Error("no valid items from the last 3 days");
   return items;
 }
 
@@ -423,7 +424,7 @@ function googleFeedUrl(query, lang, country) {
   const hl = { bn: "bn", hi: "hi", ur: "ur" }[lang] || "en";
   const gl = country;
   const url = new URL(process.env.GN_BASE || "https://news.google.com/rss/search");
-  url.searchParams.set("q", `${query} when:7d`);
+  url.searchParams.set("q", `${query} when:3d`);
   url.searchParams.set("hl", hl);
   url.searchParams.set("gl", gl);
   url.searchParams.set("ceid", `${gl}:${hl}`);
@@ -622,7 +623,7 @@ const seenTitle = new Set();
 function consider(item, preferNew) {
   const timestamp = Number(item.d);
   if (!item.l || !item.t || !Number.isFinite(timestamp)) return;
-  if (timestamp < now - WEEK || timestamp > now + MAX_FUTURE) return;
+  if (timestamp < now - KEEP_MS || timestamp > now + MAX_FUTURE) return;
 
   const paper = configByName.get(item.s);
   if (["bd", "in", "pk"].includes(item.o || paper?.o) && !paper) return;
