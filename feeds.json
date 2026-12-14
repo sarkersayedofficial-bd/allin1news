@@ -614,16 +614,6 @@
    "r": "south-asia"
   },
   {
-   "n": "Zee News",
-   "h": "https://zeenews.india.com",
-   "o": "in",
-   "g": "en",
-   "r": "south-asia",
-   "fs": [
-    "https://zeenews.india.com/rss/india-national-news.xml"
-   ]
-  },
-  {
    "n": "ABP Live",
    "h": "https://news.abplive.com",
    "o": "in",
@@ -2240,13 +2230,6 @@
    "r": "south-asia"
   },
   {
-   "n": "Vijay Karnataka",
-   "h": "https://vijaykarnataka.com",
-   "o": "in",
-   "g": "kn",
-   "r": "south-asia"
-  },
-  {
    "n": "Prajavani",
    "h": "https://www.prajavani.net",
    "o": "in",
@@ -2910,16 +2893,6 @@
    "r": "asia-pacific"
   },
   {
-   "n": "Chosun Ilbo English",
-   "h": "https://english.chosun.com",
-   "o": "intl",
-   "g": "en",
-   "r": "asia-pacific",
-   "fs": [
-    "https://english.chosun.com/site/data/rss/rss.xml"
-   ]
-  },
-  {
    "n": "The Hankyoreh English",
    "h": "https://english.hani.co.kr",
    "o": "intl",
@@ -3536,20 +3509,6 @@
    "r": "americas"
   },
   {
-   "n": "The Intercept Brasil",
-   "h": "https://www.intercept.com.br",
-   "o": "intl",
-   "g": "pt",
-   "r": "americas"
-  },
-  {
-   "n": "Les Echos",
-   "h": "https://www.lesechos.fr",
-   "o": "intl",
-   "g": "fr",
-   "r": "europe"
-  },
-  {
    "n": "20 Minutes",
    "h": "https://www.20minutes.fr",
    "o": "intl",
@@ -3610,13 +3569,6 @@
    "h": "https://expresso.pt",
    "o": "intl",
    "g": "pt",
-   "r": "europe"
-  },
-  {
-   "n": "Helsingin Sanomat",
-   "h": "https://www.hs.fi",
-   "o": "intl",
-   "g": "fi",
    "r": "europe"
   },
   {
@@ -3718,13 +3670,6 @@
    "r": "europe"
   },
   {
-   "n": "Press TV",
-   "h": "https://www.presstv.ir",
-   "o": "intl",
-   "g": "en",
-   "r": "middle-east"
-  },
-  {
    "n": "Zawya",
    "h": "https://www.zawya.com",
    "o": "intl",
@@ -3809,27 +3754,6 @@
    "r": "south-asia"
   },
   {
-   "n": "Zee Hindustan",
-   "h": "https://zeenews.india.com/hindi",
-   "o": "in",
-   "g": "hi",
-   "r": "south-asia"
-  },
-  {
-   "n": "Daily Ausaf",
-   "h": "https://www.ausaf.com.pk",
-   "o": "pk",
-   "g": "ur",
-   "r": "south-asia"
-  },
-  {
-   "n": "Pakistan Defence",
-   "h": "https://defence.pk",
-   "o": "pk",
-   "g": "en",
-   "r": "south-asia"
-  },
-  {
    "n": "The New Nation",
    "h": "https://dailynewnation.com",
    "o": "bd",
@@ -3837,64 +3761,8 @@
    "r": "south-asia"
   },
   {
-   "n": "দৈনিক ইত্তেফাক ইংরেজি",
-   "h": "https://www.ittefaq.com.bd/english",
-   "o": "bd",
-   "g": "bn",
-   "r": "south-asia"
-  },
-  {
-   "n": "Bangladesh Monitor",
-   "h": "https://thebangladeshmonitor.com",
-   "o": "bd",
-   "g": "en",
-   "r": "south-asia"
-  },
-  {
-   "n": "Daily Industry",
-   "h": "https://www.dailyindustry.news",
-   "o": "bd",
-   "g": "bn",
-   "r": "south-asia"
-  },
-  {
-   "n": "নতুন সময়",
-   "h": "https://www.dainiknayadiganta.com",
-   "o": "bd",
-   "g": "bn",
-   "r": "south-asia"
-  },
-  {
-   "n": "দৈনিক সময়ের আলো",
-   "h": "https://www.somoyeralo.com",
-   "o": "bd",
-   "g": "bn",
-   "r": "south-asia"
-  },
-  {
-   "n": "আজকের বাংলাদেশ",
-   "h": "https://ajkerbangladesh.com",
-   "o": "bd",
-   "g": "bn",
-   "r": "south-asia"
-  },
-  {
-   "n": "দৈনিক খবরপত্র",
-   "h": "https://www.khobor-potro.com",
-   "o": "bd",
-   "g": "bn",
-   "r": "south-asia"
-  },
-  {
    "n": "Maldives Independent",
    "h": "https://maldivesindependent.com",
-   "o": "intl",
-   "g": "en",
-   "r": "south-asia"
-  },
-  {
-   "n": "Afghanistan Times",
-   "h": "http://www.afghanistantimes.af",
    "o": "intl",
    "g": "en",
    "r": "south-asia"
