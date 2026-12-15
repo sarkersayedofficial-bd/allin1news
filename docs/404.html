@@ -24,10 +24,17 @@ button:hover,button:focus-visible{border-color:#6fcaa5;outline:0}
 .meta{display:flex;justify-content:space-between;font:400 12px "JetBrains Mono",monospace;color:#8a9a91;margin-bottom:16px}
 .go{display:block;text-align:center;text-decoration:none;background:#ecf3ee;color:#0c1a14;font-weight:700;padding:14px;border-radius:10px}
 .go:hover,.go:focus-visible{background:#fff;outline:2px solid #6fcaa5;outline-offset:2px}
+#storm{position:fixed;inset:0;z-index:20;background:#0a100d;overflow:hidden;font:500 12px/1.35 "JetBrains Mono",monospace;color:#f08b80;opacity:1;transition:opacity .6s;pointer-events:none}
+#storm.off{opacity:0}#storm div{white-space:nowrap;opacity:.85}#storm div:nth-child(3n){color:#6fcaa5}#storm div:nth-child(7n){color:#e0a94a}
+#pile{position:fixed;left:0;right:0;bottom:0;height:64px;z-index:1;pointer-events:none}
+#pile i{position:absolute;width:20px;height:20px;border-radius:5px;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.5);display:grid;place-items:center;overflow:hidden;transform:translateY(var(--py)) rotate(var(--pr));transition:transform .8s cubic-bezier(.3,.8,.4,1.1),opacity .5s}
+#pile i img{width:68%;height:68%}
+#pile.clean i{transform:translateY(120px) rotate(0);opacity:0}
 h1{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
 </style></head>
 <body>
-<div class="bar"><span class="dots"><i></i><i></i><i></i></span><span>allin1news</span><span class="sp"></span><span class="err">ERR 404</span><button id="again" type="button">Replay</button></div>
+<div class="bar"><span class="dots"><i></i><i></i><i></i></span><span>allin1news</span><span class="sp"></span><span class="err">ERR 404</span><button id="clean" type="button">Clean</button><button id="again" type="button">Replay</button></div>
+<div id="storm" aria-hidden="true"></div><div id="pile" aria-hidden="true"></div>
 <h1>404 - Page not found</h1>
 <div id="wall" role="img" aria-label="404 spelled out with news publisher logos"></div>
 <main class="term">
@@ -60,7 +67,30 @@ function layout(){
 function line(h,cls){var d=document.createElement('div');d.innerHTML=h;if(cls)d.className=cls;log.appendChild(d);while(log.children.length>6)log.removeChild(log.firstChild)}
 function later(f,ms){timers.push(setTimeout(f,ms))}
 function fmt(n){return n.toLocaleString('en-US')}
-function run(){
+var storm=document.getElementById('storm'),pile=document.getElementById('pile'),sto=null;
+function runStorm(){
+  if(still){storm.className='off';return}
+  storm.className='';storm.innerHTML='';var rows=Math.ceil(innerHeight/16)+2,n=0;
+  var t0=performance.now();clearInterval(sto);
+  sto=setInterval(function(){
+    var p=P[Math.floor(Math.random()*P.length)],ms=Math.floor(Math.random()*900);
+    var d=document.createElement('div');
+    d.textContent=(Math.random()<.18?'ERROR 404 ':'fetch ')+p[1]+' https://'+p[0]+'/rss/'+Math.random().toString(36).slice(2,9)+' ['+(Math.random()<.2?'MISS':'ok')+'] '+ms+'ms';
+    storm.appendChild(d);if(storm.children.length>rows)storm.removeChild(storm.firstChild);
+    if(performance.now()-t0>2200){clearInterval(sto);storm.className='off'}
+  },22);
+}
+function fillPile(){
+  pile.className='';pile.innerHTML='';var W=innerWidth,cols=Math.floor(W/16),i;
+  for(i=0;i<Math.min(110,cols*3);i++){var p=P[i%P.length],e=document.createElement('i'),im=new Image();im.alt='';im.src='https://www.google.com/s2/favicons?domain='+p[0]+'&sz=32';
+    (function(e,p,im){im.onerror=function(){e.innerHTML='';e.style.background='hsl('+(p[1].charCodeAt(0)*17%360)+',45%,38%)'}})(e,p,im);
+    e.appendChild(im);var row=Math.floor(i/(cols)),col=i%cols;
+    e.style.left=(Math.random()*(W-20))+'px';e.style.bottom=(Math.random()*34)+'px';
+    e.style.setProperty('--py',(-600-Math.random()*400)+'px');e.style.setProperty('--pr',(Math.random()*200-100)+'deg');pile.appendChild(e);
+    (function(e,d){setTimeout(function(){e.style.setProperty('--py','0px')},d)})(e,still?0:1900+i*18+Math.random()*300);}
+}
+document.getElementById('clean').addEventListener('click',function(){pile.className='clean'});
+function run(){runStorm();fillPile();
   timers.forEach(clearTimeout);timers=[];log.innerHTML='';bar.style.width='0';layout();st.textContent='fetching';cnt.textContent='0 / '+total+' publishers';
   var reals=null;
   // real data: read just the first chunk of the published data file for counts and update time
@@ -86,7 +116,7 @@ function run(){
     st.textContent='HTTP 404';
     if(reals&&reals.u){try{line('data updated '+new Date(reals.u).toLocaleString())}catch(e){}}
   }
-  later(tick,1500);
+  later(tick,2300);
   if(still){timers.forEach(clearTimeout);timers=[];steps=0;i=0;finish()}
 }
 document.getElementById('again').addEventListener('click',run);
