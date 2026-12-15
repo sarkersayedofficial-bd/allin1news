@@ -34,7 +34,7 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
 <div class="log" id="log" aria-live="polite"></div>
 <div class="prog"><i id="bar"></i></div>
 <div class="meta"><span id="cnt">0 / 0 publishers</span><span id="st">HTTP 404</span></div>
-<a class="go" href="/">Return to home &rarr;</a>
+<a class="go" href="/">make home &mdash; Return to home &rarr;</a>
 </main>
 <script>
 (function(){
@@ -57,7 +57,7 @@ function layout(){
     (function(el,p,im){im.onerror=function(){el.innerHTML='';el.style.background='hsl('+(p[1].charCodeAt(0)*17%360)+',45%,38%)';var s=document.createElement('span');s.textContent=p[1][0];el.appendChild(s)}})(el,p,im);
     el.appendChild(im);wall.appendChild(el);cells.push(el);}}
 }
-function line(h,cls){var d=document.createElement('div');d.innerHTML=h;if(cls)d.className=cls;log.appendChild(d);while(log.children.length>5)log.removeChild(log.firstChild)}
+function line(h,cls){var d=document.createElement('div');d.innerHTML=h;if(cls)d.className=cls;log.appendChild(d);while(log.children.length>6)log.removeChild(log.firstChild)}
 function later(f,ms){timers.push(setTimeout(f,ms))}
 function fmt(n){return n.toLocaleString('en-US')}
 function run(){
@@ -67,9 +67,9 @@ function run(){
   fetch('/data/news.json',{cache:'no-store'}).then(function(r){var rd=r.body.getReader();return rd.read().then(function(x){rd.cancel();return new TextDecoder().decode(x.value)})}).then(function(t){
     var a=t.match(/"configuredPublishers":(\d+)/),u=t.match(/"updated":"([^"]+)"/);if(a)total=+a[1];reals={u:u&&u[1]};
   }).catch(function(){});
-  line('<b>$</b> allin1news route --check <span class="w">'+(location.pathname||'/')+'</span>');
-  later(function(){line('resolving route... <span class="e">not found</span>')},450);
-  later(function(){line('<b>$</b> allin1news fetch --publishers')},1000);
+  line('<b>~/pages $</b> make 404');
+  later(function(){line('<span class="e">ERROR:</span> HTTP 404: route <span class="w">'+(location.pathname||'/')+'</span> not found in pages/')},450);
+  later(function(){line('<b>~/pages $</b> make fetch-publishers')},1000);
   var steps=Math.min(P.length,22),i=0;
   function tick(){
     if(i>=steps){finish();return}
@@ -81,7 +81,8 @@ function run(){
   }
   function finish(){
     cells.forEach(function(el){el.classList.add('in')});bar.style.width='100%';cnt.textContent=fmt(total)+' / '+fmt(total)+' publishers';
-    line('<b>done</b> feeds reachable. route <span class="w">'+(location.pathname||'/')+'</span> <span class="e">404</span>');
+    line('<b>done</b> publishers reachable. Requested build target was not found.');
+    line('<b>home</b> go back to the front page &nbsp;<b>clean</b> clear the logos &nbsp;<b>all</b> run it again');
     st.textContent='HTTP 404';
     if(reals&&reals.u){try{line('data updated '+new Date(reals.u).toLocaleString())}catch(e){}}
   }
