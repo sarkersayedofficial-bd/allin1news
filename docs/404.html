@@ -1,66 +1,96 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="theme-color" content="#0f1713">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="theme-color" content="#0c130f">
 <title>404 - Page not found | AllIn1News</title>
 <link rel="icon" type="image/png" href="/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
-*{box-sizing:border-box}html,body{margin:0;height:100%}
-body{background:radial-gradient(ellipse at 50% 30%,#16281f,#0c130f 70%);color:#ecf3ee;font-family:"DM Sans",system-ui,sans-serif;overflow:hidden;position:relative}
-.bar{position:fixed;top:0;left:0;right:0;z-index:5;display:flex;align-items:center;gap:12px;padding:12px 16px;font:500 13px "JetBrains Mono",monospace;color:#a3b3aa}
-.dots i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;background:#2b3a32}
-.dots i:first-child{background:#f08b80}.dots i:nth-child(2){background:#e0a94a}.dots i:nth-child(3){background:#5fd0a0}
-.bar .sp{flex:1}.err{border:1px solid #f08b80;color:#f08b80;border-radius:999px;padding:5px 12px;font-size:12px}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:radial-gradient(ellipse at 50% 20%,#16281f,#0a100d 70%);color:#ecf3ee;font-family:"DM Sans",system-ui,sans-serif;min-height:100svh;overflow-x:hidden}
+.bar{display:flex;align-items:center;gap:12px;padding:12px 16px;font:500 13px "JetBrains Mono",monospace;color:#a3b3aa}
+.dots i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;background:#f08b80}.dots i:nth-child(2){background:#e0a94a}.dots i:nth-child(3){background:#5fd0a0}
+.sp{flex:1}.err{border:1px solid #f08b80;color:#f08b80;border-radius:999px;padding:5px 12px;font-size:12px}
 button{font:600 13px "DM Sans",sans-serif;color:#ecf3ee;background:transparent;border:1px solid #2b3a32;border-radius:8px;padding:9px 16px;cursor:pointer}
 button:hover,button:focus-visible{border-color:#6fcaa5;outline:0}
-#sky{position:fixed;inset:0;overflow:hidden;pointer-events:none}
-.lg{position:absolute;width:34px;height:34px;border-radius:9px;background:#fff;padding:6px;box-shadow:0 4px 14px rgba(0,0,0,.45);top:-60px;animation:fall var(--d) cubic-bezier(.4,0,.9,.6) var(--w) forwards}
-.lg img{width:100%;height:100%;display:block}
-@keyframes fall{0%{transform:translateY(0) rotate(0)}100%{transform:translateY(var(--y)) rotate(var(--r))}}
-.big{position:fixed;left:0;right:0;top:15svh;text-align:center;z-index:1;pointer-events:none}
-.big b{display:block;font:700 clamp(5rem,22vw,13rem)/1 "JetBrains Mono",monospace;letter-spacing:-.04em;color:#6fcaa5;opacity:.18}
-.term{position:fixed;z-index:4;left:50%;bottom:9svh;transform:translateX(-50%);width:min(560px,calc(100% - 28px));background:rgba(22,33,27,.94);border:1px solid #2b3a32;border-radius:14px;padding:22px;backdrop-filter:blur(6px)}
-.term .cmd{font:500 15px "JetBrains Mono",monospace;margin-bottom:14px}.term .cmd span{color:#6fcaa5}
-.term dl{margin:0 0 18px;border-left:2px solid #2b3a32;padding-left:14px;font:400 13px/1.7 "JetBrains Mono",monospace;color:#a3b3aa}
-.term dt{color:#ecf3ee;margin-top:6px}.term dd{margin:0}
+#wall{position:relative;margin:2svh auto 0;width:var(--ww);height:var(--wh)}
+.t{position:absolute;border-radius:7px;background:#fff;display:grid;place-items:center;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.4);transform:translateY(var(--fy)) rotate(var(--fr));opacity:0;transition:transform .75s cubic-bezier(.2,.9,.25,1.15),opacity .25s}
+.t.in{transform:none;opacity:1}
+.t img{width:62%;height:62%;display:block}
+.t span{font:700 12px "DM Sans";color:#fff}
+.term{width:min(600px,calc(100% - 28px));margin:2svh auto 40px;background:rgba(22,33,27,.95);border:1px solid #2b3a32;border-radius:14px;padding:20px}
+.log{font:400 13px/1.75 "JetBrains Mono",monospace;color:#a3b3aa;min-height:7.5em}
+.log div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.log b{color:#6fcaa5;font-weight:500}.log .e{color:#f08b80}.log .w{color:#ecf3ee}
+.prog{height:6px;background:#1c2a23;border-radius:6px;margin:14px 0 6px;overflow:hidden}.prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,#6fcaa5,#93dcbe);transition:width .25s}
+.meta{display:flex;justify-content:space-between;font:400 12px "JetBrains Mono",monospace;color:#8a9a91;margin-bottom:16px}
 .go{display:block;text-align:center;text-decoration:none;background:#ecf3ee;color:#0c1a14;font-weight:700;padding:14px;border-radius:10px}
 .go:hover,.go:focus-visible{background:#fff;outline:2px solid #6fcaa5;outline-offset:2px}
-.foot{margin-top:12px;font:400 12px "JetBrains Mono",monospace;color:#8a9a91}
-@media(prefers-reduced-motion:reduce){.lg{animation-duration:.01s!important;animation-delay:0s!important}}
+h1{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
 </style></head>
 <body>
 <div class="bar"><span class="dots"><i></i><i></i><i></i></span><span>allin1news</span><span class="sp"></span><span class="err">ERR 404</span><button id="again" type="button">Replay</button></div>
-<div class="big" aria-hidden="true"><b>404</b></div>
-<div id="sky" aria-hidden="true"></div>
+<h1>404 - Page not found</h1>
+<div id="wall" role="img" aria-label="404 spelled out with news publisher logos"></div>
 <main class="term">
-<div class="cmd"><span>$</span> allin1news help</div>
-<dl><dt>home</dt><dd>https://allin1news.pages.dev/</dd><dt>status</dt><dd>HTTP 404 &middot; this route was not found</dd></dl>
+<div class="log" id="log" aria-live="polite"></div>
+<div class="prog"><i id="bar"></i></div>
+<div class="meta"><span id="cnt">0 / 0 publishers</span><span id="st">HTTP 404</span></div>
 <a class="go" href="/">Return to home &rarr;</a>
-<div class="foot">The publishers you see falling are the sources we link to.</div>
 </main>
 <script>
 (function(){
-var hosts=["prothomalo.com","thedailystar.net","dhakatribune.com","bdnews24.com","tbsnews.net","jagonews24.com","kalerkantho.com","samakal.com","ittefaq.com.bd","jamuna.tv","ntvbd.com","bbc.com","reuters.com","aljazeera.com","theguardian.com","nytimes.com","dw.com","cnn.com","apnews.com","france24.com","thehindu.com","indianexpress.com","ndtv.com","hindustantimes.com","timesofindia.indiatimes.com","dawn.com","geo.tv","thenews.com.pk","tribune.com.pk","arynews.tv","npr.org","bloomberg.com","economist.com","lemonde.fr","spiegel.de","elpais.com","japantimes.co.jp","straitstimes.com","scmp.com","abc.net.au"];
-var sky=document.getElementById('sky'),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
-function drop(){
-  sky.innerHTML='';var W=innerWidth,H=innerHeight;
-  hosts.forEach(function(h,i){
-    var d=document.createElement('div');d.className='lg';
-    var img=new Image();img.alt='';img.width=22;img.height=22;img.loading='lazy';
-    img.onerror=function(){d.remove()};
-    img.src='https://www.google.com/s2/favicons?domain='+h+'&sz=64';
-    d.appendChild(img);
-    var x=Math.random()*(W-40),rest=H-34-Math.random()*(H<700?34:60)-Math.floor(i%4)*8;
-    d.style.left=x+'px';
-    d.style.setProperty('--y',(rest+60)+'px');
-    d.style.setProperty('--r',(Math.random()*160-80)+'deg');
-    d.style.setProperty('--d',(1.1+Math.random()*1.4)+'s');
-    d.style.setProperty('--w',(i*0.09+Math.random()*.4)+'s');
-    sky.appendChild(d);
-  });
+var P=[["prothomalo.com","Prothom Alo"],["thedailystar.net","The Daily Star"],["dhakatribune.com","Dhaka Tribune"],["bdnews24.com","bdnews24"],["tbsnews.net","TBS News"],["jagonews24.com","Jagonews24"],["kalerkantho.com","Kaler Kantho"],["samakal.com","Samakal"],["ittefaq.com.bd","Ittefaq"],["jamuna.tv","Jamuna TV"],["ntvbd.com","NTV"],["bbc.com","BBC"],["reuters.com","Reuters"],["aljazeera.com","Al Jazeera"],["theguardian.com","The Guardian"],["nytimes.com","NY Times"],["dw.com","DW"],["cnn.com","CNN"],["apnews.com","AP"],["france24.com","France 24"],["thehindu.com","The Hindu"],["indianexpress.com","Indian Express"],["ndtv.com","NDTV"],["hindustantimes.com","Hindustan Times"],["dawn.com","Dawn"],["geo.tv","Geo News"],["tribune.com.pk","Express Tribune"],["npr.org","NPR"],["bloomberg.com","Bloomberg"],["lemonde.fr","Le Monde"],["spiegel.de","Der Spiegel"],["elpais.com","El Pais"],["japantimes.co.jp","Japan Times"],["straitstimes.com","Straits Times"],["scmp.com","SCMP"],["abc.net.au","ABC Australia"]];
+var still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+// 404 bitmap (5x7 digits), built from letters 4,0,4
+var D={"4":["10010","10010","10010","11111","00010","00010","00010"],"0":["01110","10001","10011","10101","11001","10001","01110"]};
+var wall=document.getElementById('wall'),log=document.getElementById('log'),bar=document.getElementById('bar'),cnt=document.getElementById('cnt'),st=document.getElementById('st');
+var cells=[],total=501,timers=[];
+function layout(){
+  var avail=Math.min(innerWidth-28,900),cols=5*3+2*1.2,tile=Math.floor(Math.min(avail/18.4,46)),gap=Math.max(3,Math.round(tile*.1));
+  var cw=tile+gap,gx=Math.round(cw*1.4),W=cw*15+gx*2-gap,H=cw*7-gap;
+  wall.style.setProperty('--ww',W+'px');wall.style.setProperty('--wh',H+'px');wall.innerHTML='';cells=[];
+  var digits="404",n=0;
+  for(var d=0;d<3;d++){var g=D[digits[d]];for(var r=0;r<7;r++)for(var c=0;c<5;c++){if(g[r][c]!=="1")continue;
+    var p=P[n++%P.length],el=document.createElement('div');el.className='t';
+    el.style.width=el.style.height=tile+'px';el.style.left=(d*(5*cw+gx)+c*cw)+'px';el.style.top=(r*cw)+'px';
+    el.style.setProperty('--fy',(-(300+Math.random()*400))+'px');el.style.setProperty('--fr',(Math.random()*120-60)+'deg');
+    var im=new Image();im.alt='';im.src='https://www.google.com/s2/favicons?domain='+p[0]+'&sz=64';
+    (function(el,p,im){im.onerror=function(){el.innerHTML='';el.style.background='hsl('+(p[1].charCodeAt(0)*17%360)+',45%,38%)';var s=document.createElement('span');s.textContent=p[1][0];el.appendChild(s)}})(el,p,im);
+    el.appendChild(im);wall.appendChild(el);cells.push(el);}}
 }
-document.getElementById('again').addEventListener('click',drop);
-drop();
+function line(h,cls){var d=document.createElement('div');d.innerHTML=h;if(cls)d.className=cls;log.appendChild(d);while(log.children.length>5)log.removeChild(log.firstChild)}
+function later(f,ms){timers.push(setTimeout(f,ms))}
+function fmt(n){return n.toLocaleString('en-US')}
+function run(){
+  timers.forEach(clearTimeout);timers=[];log.innerHTML='';bar.style.width='0';layout();st.textContent='fetching';cnt.textContent='0 / '+total+' publishers';
+  var reals=null;
+  // real data: read just the first chunk of the published data file for counts and update time
+  fetch('/data/news.json',{cache:'no-store'}).then(function(r){var rd=r.body.getReader();return rd.read().then(function(x){rd.cancel();return new TextDecoder().decode(x.value)})}).then(function(t){
+    var a=t.match(/"configuredPublishers":(\d+)/),u=t.match(/"updated":"([^"]+)"/);if(a)total=+a[1];reals={u:u&&u[1]};
+  }).catch(function(){});
+  line('<b>$</b> allin1news route --check <span class="w">'+(location.pathname||'/')+'</span>');
+  later(function(){line('resolving route... <span class="e">not found</span>')},450);
+  later(function(){line('<b>$</b> allin1news fetch --publishers')},1000);
+  var steps=Math.min(P.length,22),i=0;
+  function tick(){
+    if(i>=steps){finish();return}
+    var p=P[i],pct=Math.round((i+1)/steps*100),done=Math.round(total*(i+1)/steps);
+    line('fetch <span class="w">'+p[1]+'</span> ... <b>ok</b>');bar.style.width=pct+'%';cnt.textContent=fmt(done)+' / '+fmt(total)+' publishers';
+    var a=Math.floor(i*cells.length/steps),b=Math.floor((i+1)*cells.length/steps);
+    for(var k=a;k<b;k++)(function(el,d){setTimeout(function(){el.classList.add('in')},d)})(cells[k],(k-a)*35);
+    i++;timers.push(setTimeout(tick,still?0:170));
+  }
+  function finish(){
+    cells.forEach(function(el){el.classList.add('in')});bar.style.width='100%';cnt.textContent=fmt(total)+' / '+fmt(total)+' publishers';
+    line('<b>done</b> feeds reachable. route <span class="w">'+(location.pathname||'/')+'</span> <span class="e">404</span>');
+    st.textContent='HTTP 404';
+    if(reals&&reals.u){try{line('data updated '+new Date(reals.u).toLocaleString())}catch(e){}}
+  }
+  later(tick,1500);
+  if(still){timers.forEach(clearTimeout);timers=[];steps=0;i=0;finish()}
+}
+document.getElementById('again').addEventListener('click',run);
+var rt;addEventListener('resize',function(){clearTimeout(rt);rt=setTimeout(function(){if(cells.length){layout();cells.forEach(function(e){e.classList.add('in')})}},200)});
+run();
 })();
 </script>
 </body></html>
