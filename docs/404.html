@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="theme-color" content="#0f1713">
+<title>404 - Page not found | AllIn1News</title>
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%}
+body{background:radial-gradient(ellipse at 50% 30%,#16281f,#0c130f 70%);color:#ecf3ee;font-family:"DM Sans",system-ui,sans-serif;overflow:hidden;position:relative}
+.bar{position:fixed;top:0;left:0;right:0;z-index:5;display:flex;align-items:center;gap:12px;padding:12px 16px;font:500 13px "JetBrains Mono",monospace;color:#a3b3aa}
+.dots i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;background:#2b3a32}
+.dots i:first-child{background:#f08b80}.dots i:nth-child(2){background:#e0a94a}.dots i:nth-child(3){background:#5fd0a0}
+.bar .sp{flex:1}.err{border:1px solid #f08b80;color:#f08b80;border-radius:999px;padding:5px 12px;font-size:12px}
+button{font:600 13px "DM Sans",sans-serif;color:#ecf3ee;background:transparent;border:1px solid #2b3a32;border-radius:8px;padding:9px 16px;cursor:pointer}
+button:hover,button:focus-visible{border-color:#6fcaa5;outline:0}
+#sky{position:fixed;inset:0;overflow:hidden;pointer-events:none}
+.lg{position:absolute;width:34px;height:34px;border-radius:9px;background:#fff;padding:6px;box-shadow:0 4px 14px rgba(0,0,0,.45);top:-60px;animation:fall var(--d) cubic-bezier(.4,0,.9,.6) var(--w) forwards}
+.lg img{width:100%;height:100%;display:block}
+@keyframes fall{0%{transform:translateY(0) rotate(0)}100%{transform:translateY(var(--y)) rotate(var(--r))}}
+.big{position:fixed;left:0;right:0;top:15svh;text-align:center;z-index:1;pointer-events:none}
+.big b{display:block;font:700 clamp(5rem,22vw,13rem)/1 "JetBrains Mono",monospace;letter-spacing:-.04em;color:#6fcaa5;opacity:.18}
+.term{position:fixed;z-index:4;left:50%;bottom:9svh;transform:translateX(-50%);width:min(560px,calc(100% - 28px));background:rgba(22,33,27,.94);border:1px solid #2b3a32;border-radius:14px;padding:22px;backdrop-filter:blur(6px)}
+.term .cmd{font:500 15px "JetBrains Mono",monospace;margin-bottom:14px}.term .cmd span{color:#6fcaa5}
+.term dl{margin:0 0 18px;border-left:2px solid #2b3a32;padding-left:14px;font:400 13px/1.7 "JetBrains Mono",monospace;color:#a3b3aa}
+.term dt{color:#ecf3ee;margin-top:6px}.term dd{margin:0}
+.go{display:block;text-align:center;text-decoration:none;background:#ecf3ee;color:#0c1a14;font-weight:700;padding:14px;border-radius:10px}
+.go:hover,.go:focus-visible{background:#fff;outline:2px solid #6fcaa5;outline-offset:2px}
+.foot{margin-top:12px;font:400 12px "JetBrains Mono",monospace;color:#8a9a91}
+@media(prefers-reduced-motion:reduce){.lg{animation-duration:.01s!important;animation-delay:0s!important}}
+</style></head>
+<body>
+<div class="bar"><span class="dots"><i></i><i></i><i></i></span><span>allin1news</span><span class="sp"></span><span class="err">ERR 404</span><button id="again" type="button">Replay</button></div>
+<div class="big" aria-hidden="true"><b>404</b></div>
+<div id="sky" aria-hidden="true"></div>
+<main class="term">
+<div class="cmd"><span>$</span> allin1news help</div>
+<dl><dt>home</dt><dd>https://allin1news.pages.dev/</dd><dt>status</dt><dd>HTTP 404 &middot; this route was not found</dd></dl>
+<a class="go" href="/">Return to home &rarr;</a>
+<div class="foot">The publishers you see falling are the sources we link to.</div>
+</main>
+<script>
+(function(){
+var hosts=["prothomalo.com","thedailystar.net","dhakatribune.com","bdnews24.com","tbsnews.net","jagonews24.com","kalerkantho.com","samakal.com","ittefaq.com.bd","jamuna.tv","ntvbd.com","bbc.com","reuters.com","aljazeera.com","theguardian.com","nytimes.com","dw.com","cnn.com","apnews.com","france24.com","thehindu.com","indianexpress.com","ndtv.com","hindustantimes.com","timesofindia.indiatimes.com","dawn.com","geo.tv","thenews.com.pk","tribune.com.pk","arynews.tv","npr.org","bloomberg.com","economist.com","lemonde.fr","spiegel.de","elpais.com","japantimes.co.jp","straitstimes.com","scmp.com","abc.net.au"];
+var sky=document.getElementById('sky'),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+function drop(){
+  sky.innerHTML='';var W=innerWidth,H=innerHeight;
+  hosts.forEach(function(h,i){
+    var d=document.createElement('div');d.className='lg';
+    var img=new Image();img.alt='';img.width=22;img.height=22;img.loading='lazy';
+    img.onerror=function(){d.remove()};
+    img.src='https://www.google.com/s2/favicons?domain='+h+'&sz=64';
+    d.appendChild(img);
+    var x=Math.random()*(W-40),rest=H-34-Math.random()*(H<700?34:60)-Math.floor(i%4)*8;
+    d.style.left=x+'px';
+    d.style.setProperty('--y',(rest+60)+'px');
+    d.style.setProperty('--r',(Math.random()*160-80)+'deg');
+    d.style.setProperty('--d',(1.1+Math.random()*1.4)+'s');
+    d.style.setProperty('--w',(i*0.09+Math.random()*.4)+'s');
+    sky.appendChild(d);
+  });
+}
+document.getElementById('again').addEventListener('click',drop);
+drop();
+})();
+</script>
+</body></html>
