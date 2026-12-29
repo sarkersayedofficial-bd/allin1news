@@ -316,6 +316,11 @@ footer{background:var(--navy);border-top:3px solid var(--red);padding:36px 0;col
 .footcol p{margin:0 0 8px;line-height:1.75}
 .footbrandrow img{height:30px;width:auto}
 .footnote{max-width:520px}
+.rights{border-top:1px solid #ffffff1f;padding:16px 0}
+.rights p{margin:0 0 8px;line-height:1.8}
+.rights summary{cursor:pointer;color:#fff;font-weight:700}
+.rights .plist{margin:8px 0 0}
+.rights .plist a{color:#c9d5ee;text-decoration:underline}
 .footbottom{border-top:1px solid #ffffff1f;padding-top:16px;display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap}
 .credit a,.backtop{color:#fff;font-weight:700}
 .backtop{display:inline-flex;align-items:center;gap:6px}
@@ -530,6 +535,11 @@ footer{background:var(--navy);border-top:3px solid var(--red);padding:36px 0;col
         <p data-i18n="footRemoval"></p>
       </div>
     </div>
+    <div class="rights">
+      <h4 data-i18n="rightsTitle"></h4>
+      <p data-i18n="rights"></p>
+      <details id="photoSources" hidden><summary></summary><p class="plist"></p></details>
+    </div>
     <div class="footbottom">
       <div class="credit"><span id="footYear"></span> AllIn1News &middot; <span data-i18n="footBy">Developed by</span> <a href="https://sarkersayed.pages.dev" target="_blank" rel="noopener noreferrer">Sayed</a></div>
       <a class="backtop" href="#top"><svg class="ic"><use href="#i-up"/></svg><span data-i18n="backTop">উপরে ফিরে যান</span></a>
@@ -564,7 +574,7 @@ bn:{
  save:"খবর সংরক্ষণ করুন",unsave:"সংরক্ষণ থেকে সরান",themeLight:"লাইট মোডে যান",themeDark:"ডার্ক মোডে যান",
  dirTotal:"মোট প্রকাশক",dirActive:"সচল ফিড",dirFailed:"সাময়িক সমস্যা",dirOffline:"অফলাইন",
  colName:"সংবাদমাধ্যম",colLang:"ভাষা",colCountry:"দেশ",colFeed:"ফিড",colStatus:"অবস্থা",
- statusActive:"সচল",statusFailed:"ব্যর্থ",statusOffline:"অফলাইন",feedNative:"সরাসরি RSS",feedGoogle:"Google News",feedNone:"নেই",
+ statusActive:"সচল",statusFailed:"ব্যর্থ",statusOffline:"অফলাইন",feedNative:"সরাসরি RSS",feedGoogle:"Google News",feedSitemap:"সাইটম্যাপ",feedNone:"নেই",rightsTitle:"ছবি ও স্বত্ব স্বীকৃতি",photoFrom:"যেসব প্রকাশকের ছবি দেখানো হচ্ছে",rights:"সব ছবি ও শিরোনামের স্বত্ব সংশ্লিষ্ট প্রকাশক ও আলোকচিত্রীর। AllIn1News এগুলোর মালিকানা দাবি করে না। প্রতিটি ছবির নিচে সূত্র উল্লেখ করা হয় এবং পাঠককে মূল প্রতিবেদনে পাঠানো হয়। স্বত্বাধিকারী অনুরোধ জানালে সংশ্লিষ্ট ছবি বা খবর দ্রুত সরিয়ে নেওয়া হবে।",
  dirAll:"সব",dirSearch:"নাম বা ভাষা খুঁজুন…",dirNone:"কোনো সংবাদমাধ্যম পাওয়া যায়নি।",
  pubsN:"টি সূত্র",
  lang_bn:"বাংলা",lang_en:"ইংরেজি",lang_hi:"হিন্দি",lang_ur:"উর্দু",lang_te:"তেলুগু",lang_ml:"মালয়ালম",lang_ta:"তামিল",lang_fr:"ফরাসি",lang_de:"জার্মান",lang_es:"স্প্যানিশ",lang_pt:"পর্তুগিজ",lang_mr:"মারাঠি",lang_gu:"গুজরাটি",lang_kn:"কন্নড়",lang_it:"ইতালীয়",lang_nl:"ডাচ",lang_sv:"সুইডিশ",lang_fi:"ফিনিশ",lang_no:"নরওয়েজিয়ান",lang_da:"ডেনিশ",lang_uk:"ইউক্রেনীয়"
@@ -590,7 +600,7 @@ en:{
  save:"Save story",unsave:"Remove saved story",themeLight:"Switch to light mode",themeDark:"Switch to dark mode",
  dirTotal:"Publishers",dirActive:"Working feeds",dirFailed:"Failing now",dirOffline:"Offline",
  colName:"Publisher",colLang:"Language",colCountry:"Country",colFeed:"Feed",colStatus:"Status",
- statusActive:"Active",statusFailed:"Failed",statusOffline:"Offline",feedNative:"Native RSS",feedGoogle:"Google News",feedNone:"None",
+ statusActive:"Active",statusFailed:"Failed",statusOffline:"Offline",feedNative:"Native RSS",feedGoogle:"Google News",feedSitemap:"News sitemap",feedNone:"None",rightsTitle:"Photo and copyright acknowledgement",photoFrom:"Publishers whose photos are shown",rights:"All photos and headlines belong to their respective publishers and photographers. AllIn1News claims no ownership of them. Every photo is credited underneath and readers are sent to the original story. At a rights holder's request, the photo or story will be removed promptly.",
  dirAll:"All",dirSearch:"Search by name or language…",dirNone:"No publishers match.",
  pubsN:"sources",
  lang_bn:"Bengali",lang_en:"English",lang_hi:"Hindi",lang_ur:"Urdu",lang_te:"Telugu",lang_ml:"Malayalam",lang_ta:"Tamil",lang_fr:"French",lang_de:"German",lang_es:"Spanish",lang_pt:"Portuguese",lang_mr:"Marathi",lang_gu:"Gujarati",lang_kn:"Kannada",lang_it:"Italian",lang_nl:"Dutch",lang_sv:"Swedish",lang_fi:"Finnish",lang_no:"Norwegian",lang_da:"Danish",lang_uk:"Ukrainian"
@@ -850,6 +860,7 @@ function render(forceTicker){
   renderLatest(items,renderTop(items));
   $("savedCount").textContent=num(bookmarks.size);
   renderTicker(forceTicker);
+  renderPhotoSources();
   if($("directory").open)renderDirectory();
 }
 
@@ -946,6 +957,17 @@ function goHome(){
   buildPeriods();setScope("bd");$("catNav").scrollTo({left:0});window.scrollTo({top:0});
 }
 
+/* Names every publisher whose photos are on the page, linked to its site. */
+function renderPhotoSources(){
+  const box=$("photoSources");
+  const names=[...new Set(data.items.filter(i=>photoURL(i)).map(i=>i.s))].sort((a,b)=>a.localeCompare(b));
+  box.hidden=!names.length;
+  if(!names.length)return;
+  const home=new Map((data.sources||[]).map(s=>[s.n,s.h]));
+  box.querySelector("summary").textContent=`${t("photoFrom")} (${num(names.length)})`;
+  box.querySelector(".plist").innerHTML=names.map(n=>home.has(n)?`<a href="${safeURL(home.get(n))}" target="_blank" rel="noopener noreferrer">${esc(n)}</a>`:esc(n)).join(" · ");
+}
+
 /* ---------- directory ---------- */
 function buildDirFilters(){
   $("dirCountry").innerHTML=["all",...COUNTRIES].map(c=>`<button class="rchip" type="button" data-dc="${c}" aria-pressed="${dir.country===c}">${esc(c==="all"?t("dirAll"):t(c))}</button>`).join("");
@@ -980,7 +1002,7 @@ function renderDirectory(){
     .sort((a,b)=>["active","failed","offline"].indexOf(stateOf(a))-["active","failed","offline"].indexOf(stateOf(b))||a.n.localeCompare(b.n));
   const rows=list.slice(0,dir.limit).map(s=>{
     const st=stateOf(s);
-    const feed=st==="active"?(s.feedType==="google-news"?t("feedGoogle"):t("feedNative")):t("feedNone");
+    const feed=st==="active"?t({"google-news":"feedGoogle",sitemap:"feedSitemap"}[s.feedType]||"feedNative"):t("feedNone");
     const cty=s.o==="intl"?icon("i-globe"):flag(s.o);
     const title=s.error?` title="${esc(s.error)}"`:"";
     const place=s.o==="intl"&&s.r&&s.r!=="global"?`${t("intl")} · ${t(s.r)}`:t(s.o);

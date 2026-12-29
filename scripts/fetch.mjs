@@ -561,6 +561,137 @@ function googleFeedUrl(query, lang, country) {
 
 const GL_COUNTRY = { bd: "BD", in: "IN", pk: "PK", intl: "US" };
 
+/* ------------------------------------------------------- publisher site */
+
+const onSite = (url, site) => {
+  const host = hostOf(url);
+  return !!site && (host === site || host.endsWith("." + site));
+};
+const privateAddress = address =>
+  /^(0\.|10\.|127\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.|::|f[cd]|fe80:)/i.test(address);
+
+function parseRobots(text) {
+  const rules = [];
+  let ours = false;
+  let inAgents = false;
+  for (const line of text.split(/\r?\n/)) {
+    const match = line.replace(/#.*/, "").trim().match(/^([a-z-]+)\s*:\s*(.*)$/i);
+    if (!match) continue;
+    const key = match[1].toLowerCase();
+    const value = match[2].trim();
+    if (key === "user-agent") {
+      if (!inAgents) ours = false;
+      inAgents = true;
+      if (value === "*") ours = true;
+      continue;
+    }
+    inAgents = false;
+    if (ours && value && (key === "allow" || key === "disallow")) rules.push([key === "allow", value]);
+  }
+  return rules;
+}
+
+// The longest matching rule wins.
+function robotsAllow(rules, path) {
+  let allowed = true;
+  let length = 0;
+  for (const [allow, rule] of rules) {
+    const pattern = rule.replace(/[.+?^{}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*");
+    if (rule.length > length && new RegExp("^" + pattern).test(path)) {
+      allowed = allow;
+      length = rule.length;
+    }
+  }
+  return allowed;
+}
+
+const robots = new Map();
+function robotsFor(origin) {
+  if (!robots.has(origin)) {
+    robots.set(origin, fetch(origin + "/robots.txt", { headers: { "user-agent": UA }, signal: AbortSignal.timeout(5000) })
+      .then(async res => {
+        const text = res.ok ? (await res.text()).slice(0, 200000) : "";
+        const sitemaps = [...text.matchAll(/^\s*sitemap\s*:\s*(\S+)/gim)].map(m => m[1]);
+        return { rules: parseRobots(text), sitemaps };
+      })
+      .catch(() => ({ rules: [], sitemaps: [] })));
+  }
+  return robots.get(origin);
+}
+
+/* -------------------------------------------------------- news sitemaps */
+
+// Many publishers without RSS publish a Google News sitemap: their own article
+// links and titles, often with the photo. It is better than the Google News
+// fallback, whose links never lead to a picture.
+const MAP_BUDGET_MS = 20000;
+const MAP_PATHS = ["/news-sitemap.xml", "/sitemap-news.xml", "/news_sitemap.xml"];
+
+function parseNewsSitemap(xml, paper, site) {
+  const prefix = new URL(paper.h).pathname.replace(/\/$/, "");
+  const offsetMs = COUNTRY_OFFSET_MS[paper.o] || 0;
+  const items = [];
+
+  for (const [block] of xml.matchAll(/<url\b[^>]*>[\s\S]*?<\/url\s*>/gi)) {
+    const tag = name => cleanText(block.match(new RegExp(`<${name}\\b[^>]*>([\\s\\S]*?)<\\/${name}\\s*>`, "i"))?.[1] || "");
+    const link = tag("loc");
+    const title = tag("news:title");
+    const raw = tag("news:publication_date");
+    const language = tag("news:language").toLowerCase();
+
+    if (!title || !/^https?:/i.test(link) || !onSite(link, site) || !raw.includes("T")) continue;
+    if (prefix && !new URL(link).pathname.startsWith(prefix + "/")) continue;
+    if (language && ["bn", "en"].includes(paper.g) && !language.startsWith(paper.g)) continue;
+
+    let published = HAS_ZONE.test(raw) ? Date.parse(raw) : Date.parse(raw + "Z") - offsetMs;
+    if (published) published = fixFuture(published, now, offsetMs);
+    if (!published || published < now - KEEP_MS) continue;
+
+    const image = imagesAllowed(paper) ? securePhoto(tag("image:loc")) : "";
+    items.push({
+      ...(image && { imageUrl: image, imagePermitted: true }),
+      t: title,
+      l: link,
+      s: paper.n,
+      c: categoryOf(link, title, paper),
+      d: published,
+      o: paper.o,
+      r: paper.r,
+      g: paper.g
+    });
+  }
+
+  return items.sort((a, b) => b.d - a.d).slice(0, MAX_PER_FEED);
+}
+
+async function fromSitemap(paper, remembered) {
+  const site = hostOf(paper.h);
+  const origin = new URL(paper.h).origin.replace(/^http:/, "https:");
+  const deadline = Date.now() + MAP_BUDGET_MS;
+  const { rules, sitemaps } = await robotsFor(origin);
+  const listed = sitemaps.filter(u => onSite(u, site));
+  const queue = [...new Set([remembered, ...listed.filter(u => /news/i.test(u)), ...MAP_PATHS.map(p => origin + p), ...listed].filter(Boolean))];
+
+  for (let tries = 0; queue.length && tries < 6 && Date.now() < deadline; ) {
+    const url = queue.shift();
+    if (!onSite(url, site) || !robotsAllow(rules, new URL(url).pathname)) continue;
+    tries++;
+    try {
+      const { text } = await fetchText(url, deadline);
+      if (/<sitemapindex\b/i.test(text.slice(0, 2000))) {
+        const children = [...text.matchAll(/<loc\b[^>]*>([\s\S]*?)<\/loc\s*>/gi)].map(m => cleanText(m[1]));
+        queue.unshift(...children.filter(c => /news|latest|today/i.test(c)).slice(0, 2));
+        continue;
+      }
+      const items = parseNewsSitemap(text, paper, site);
+      if (items.length >= 3) return { feed: url, items };
+    } catch {
+      /* try the next address */
+    }
+  }
+  return null;
+}
+
 /* ---------------------------------------------------- per-publisher job */
 
 function feedEntries(paper, remembered) {
@@ -577,7 +708,7 @@ function feedEntries(paper, remembered) {
   return { entries, multi };
 }
 
-async function grab(paper, rememberedFeed) {
+async function grab(paper, rememberedFeed, rememberedMap) {
   const { entries, multi } = feedEntries(paper, rememberedFeed);
   const errors = [];
   const deadline = Date.now() + PAPER_BUDGET_MS;
@@ -635,7 +766,15 @@ async function grab(paper, rememberedFeed) {
     errors.push(`homepage: ${shortError(error)}`);
   }
 
-  // 3. Google News RSS fallback for publishers without a usable feed.
+  // 3. The publisher's own news sitemap.
+  try {
+    const map = await fromSitemap(paper, rememberedMap);
+    if (map) return done("sitemap", map.feed, map.items);
+  } catch (error) {
+    errors.push(`sitemap: ${shortError(error)}`);
+  }
+
+  // 4. Google News RSS fallback for publishers without a usable feed.
   try {
     const domain = new URL(paper.h).hostname.replace(/^www\./, "");
     const path = new URL(paper.h).pathname.replace(/\/$/, "");
@@ -711,7 +850,8 @@ const results = await pool(cfg.papers, CONCURRENCY, paper => {
   const remembered = previousSources.get(paper.n);
   return grab(
     paper,
-    remembered?.feedType === "native" ? remembered.feed : ""
+    remembered?.feedType === "native" ? remembered.feed : "",
+    remembered?.feedType === "sitemap" ? remembered.feed : ""
   );
 });
 
@@ -800,7 +940,9 @@ for (const item of freshItems) consider(item, true);
 
 // Remove the same story from the same publisher when it came through
 // different URLs or different feeds (e.g. regional BBC feeds).
-let merged = [...byKey.values()].sort((a, b) => b.d - a.d);
+// Of two copies of a story keep the publisher's own link, which can carry a photo.
+const viaGoogle = item => /^https?:\/\/news\.google\./.test(item.l);
+let merged = [...byKey.values()].sort((a, b) => viaGoogle(a) - viaGoogle(b) || b.d - a.d);
 const deduped = [];
 
 for (const item of merged) {
@@ -809,6 +951,8 @@ for (const item of merged) {
   seenTitle.add(key);
   deduped.push(item);
 }
+
+deduped.sort((a, b) => b.d - a.d);
 
 // Fair selection inside the MAX_TOTAL budget: each age bucket (24h, 24-48h,
 // 48-72h) gets its own quota so the 3-day view is never filled by today's
@@ -859,61 +1003,9 @@ items.sort((a, b) => b.d - a.d);
 // Publishers whose feed has no picture usually declare one for link previews
 // (og:image). Only the publisher's own pages are read, robots.txt is respected,
 // and each run has a fixed request and time budget.
-const OG_MAX = Number(process.env.OG_MAX ?? 700);
-const OG_BUDGET_MS = Number(process.env.OG_BUDGET_MS || 150000);
+const OG_MAX = Number(process.env.OG_MAX ?? 1500);
+const OG_BUDGET_MS = Number(process.env.OG_BUDGET_MS || 240000);
 const OG_BYTES = 300000;
-
-const onSite = (url, site) => {
-  const host = hostOf(url);
-  return !!site && (host === site || host.endsWith("." + site));
-};
-const privateAddress = address =>
-  /^(0\.|10\.|127\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.|::|f[cd]|fe80:)/i.test(address);
-
-function parseRobots(text) {
-  const rules = [];
-  let ours = false;
-  let inAgents = false;
-  for (const line of text.split(/\r?\n/)) {
-    const match = line.replace(/#.*/, "").trim().match(/^([a-z-]+)\s*:\s*(.*)$/i);
-    if (!match) continue;
-    const key = match[1].toLowerCase();
-    const value = match[2].trim();
-    if (key === "user-agent") {
-      if (!inAgents) ours = false;
-      inAgents = true;
-      if (value === "*") ours = true;
-      continue;
-    }
-    inAgents = false;
-    if (ours && value && (key === "allow" || key === "disallow")) rules.push([key === "allow", value]);
-  }
-  return rules;
-}
-
-// The longest matching rule wins.
-function robotsAllow(rules, path) {
-  let allowed = true;
-  let length = 0;
-  for (const [allow, rule] of rules) {
-    const pattern = rule.replace(/[.+?^{}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*");
-    if (rule.length > length && new RegExp("^" + pattern).test(path)) {
-      allowed = allow;
-      length = rule.length;
-    }
-  }
-  return allowed;
-}
-
-const robots = new Map();
-function robotsFor(origin) {
-  if (!robots.has(origin)) {
-    robots.set(origin, fetch(origin + "/robots.txt", { headers: { "user-agent": UA }, signal: AbortSignal.timeout(5000) })
-      .then(async res => (res.ok ? parseRobots((await res.text()).slice(0, 100000)) : []))
-      .catch(() => []));
-  }
-  return robots.get(origin);
-}
 
 async function readHead(res) {
   const decoder = new TextDecoder();
@@ -950,10 +1042,10 @@ async function pagePhoto(link, site) {
   let url = link.replace(/^http:/i, "https:");
   for (let hop = 0; hop < 4; hop++) {
     const u = new URL(url);
-    if (u.protocol !== "https:" || u.username || u.port || !onSite(url, site)) return "";
+    if (u.protocol !== "https:" || u.username || u.port || !onSite(url, site)) return { why: "off site" };
     const addresses = await dns.lookup(u.hostname, { all: true });
-    if (addresses.some(a => privateAddress(a.address))) return "";
-    if (!robotsAllow(await robotsFor(u.origin), u.pathname + u.search)) return "";
+    if (addresses.some(a => privateAddress(a.address))) return { why: "private address" };
+    if (!robotsAllow((await robotsFor(u.origin)).rules, u.pathname + u.search)) return { why: "robots.txt" };
     const res = await fetch(u, {
       headers: { "user-agent": UA, accept: "text/html" },
       redirect: "manual", // every hop is checked again
@@ -967,11 +1059,12 @@ async function pagePhoto(link, site) {
     }
     if (!res.ok || !/text\/html/i.test(res.headers.get("content-type") || "")) {
       await res.body?.cancel();
-      return "";
+      return { why: res.ok ? "not a web page" : `HTTP ${res.status}` };
     }
-    return metaImage(await readHead(res), url);
+    const photo = metaImage(await readHead(res), url);
+    return photo ? { photo } : { why: "no og:image" };
   }
-  return "";
+  return { why: "too many redirects" };
 }
 
 async function addPagePhotos(list) {
@@ -983,15 +1076,18 @@ async function addPagePhotos(list) {
     .sort((a, b) => (b.o === "bd") - (a.o === "bd") || b.d - a.d)
     .slice(0, OG_MAX);
   let found = 0;
+  const misses = new Map();
 
   await pool(todo, 8, async item => {
     if (Date.now() > deadline) return;
     let photo = "";
+    let why = "";
     try {
-      photo = await pagePhoto(item.l, siteOf(item));
-    } catch {
-      /* counted below, tried once more on a later run */
+      ({ photo, why } = await pagePhoto(item.l, siteOf(item)));
+    } catch (error) {
+      why = shortError(error); // tried once more on a later run
     }
+    if (why) misses.set(`${item.s}: ${why}`, (misses.get(`${item.s}: ${why}`) || 0) + 1);
     if (photo) {
       Object.assign(item, { imageUrl: photo, imagePermitted: true });
       found++;
@@ -1010,6 +1106,7 @@ async function addPagePhotos(list) {
     i.noImg = 2;
   }
   console.log(`Page photos: ${found} found in ${todo.length} candidates`);
+  for (const [reason, count] of [...misses].sort((a, b) => b[1] - a[1]).slice(0, 25)) console.log(`No photo x${count} | ${reason}`);
 }
 
 await addPagePhotos(items);
@@ -1072,6 +1169,7 @@ const summary = {
   successfulFeeds: okResults.length + topicOk.length,
   failedFeeds: failedResults.length + (topicResults.length - topicOk.length),
   nativeFeeds: sources.filter(s => s.feedType === "native").length,
+  sitemapFeeds: sources.filter(s => s.feedType === "sitemap").length,
   googleNewsFeeds: sources.filter(s => s.feedType === "google-news").length,
   topics: { ok: topicOk.length, total: topicResults.length },
   weatherItems: items.filter(i => i.c === "weather").length,

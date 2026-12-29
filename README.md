@@ -20,7 +20,7 @@ Live site: https://allin1news.pages.dev/
 
 ## Photos
 
-`"images": "feed"` in `feeds.json` shows the photo each publisher puts in its own feed (`media:content`, `media:thumbnail`, image `enclosure`, `<image>` or the first picture in the story text), credited underneath. To remove one publisher's photos, add `"img": false` to it. If the feed has no picture, the article page on the publisher's own site is read once for its `og:image` (robots.txt respected, at most 700 pages per run). Google News items have no photo. A feed carrying a photo is not a licence to reuse it, so act on removal requests.
+`"images": "feed"` in `feeds.json` shows the photo each publisher puts in its own feed (`media:content`, `media:thumbnail`, image `enclosure`, `<image>` or the first picture in the story text), credited underneath. To remove one publisher's photos, add `"img": false` to it. If the feed has no picture, the article page on the publisher's own site is read once for its `og:image` (robots.txt respected, at most 1500 pages per run). Google News items have no photo. A feed carrying a photo is not a licence to reuse it, so act on removal requests.
 
 ## Weather widget
 
@@ -57,7 +57,8 @@ For each publisher the fetcher tries, in order:
 
 1. The publisher's own RSS, Atom or RDF feed (`fs` in `feeds.json`). The last working feed is tried first.
 2. RSS autodiscovery from the publisher homepage.
-3. Google News RSS (`site:` search) as the fallback.
+3. The publisher's Google News sitemap (from `robots.txt` or common paths).
+4. Google News RSS (`site:` search) as the fallback.
 
 Every response must really be an RSS, Atom or RDF document with items, otherwise it counts as a failure. Requests use a timeout, one retry for temporary errors (timeouts, 429, 5xx), at most 12 requests in parallel, a time budget per publisher and a gentle rate for Google News. A slow or broken source cannot block the run.
 
