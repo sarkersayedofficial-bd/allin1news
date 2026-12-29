@@ -6,6 +6,7 @@
 // text is never copied.
 
 import fs from "node:fs";
+import dns from "node:dns/promises";
 
 const OUT = process.env.OUT_FILE || "docs/data/news.json";
 // Stories older than 24 hours live in a second file so the page opens fast.
@@ -782,6 +783,13 @@ function consider(item, preferNew) {
     if (!preferNew) return;
     // Same story from a region-specific and a global feed: keep the region.
     if (entry.r === "global" && existing.r !== "global") return;
+    // A photo found on an earlier run stays with the story.
+    if (!entry.imageUrl && existing.imageUrl && imagesAllowed(paper)) {
+      entry.imageUrl = existing.imageUrl;
+      entry.imagePermitted = true;
+      if (existing.imageCredit) entry.imageCredit = existing.imageCredit;
+    }
+    if (existing.noImg) entry.noImg = existing.noImg;
   }
   byKey.set(key, entry);
 }
@@ -845,6 +853,166 @@ buckets.forEach((bucket, index) => {
   items.push(...chosen);
 });
 items.sort((a, b) => b.d - a.d);
+
+/* ------------------------------------------------------- page photos */
+
+// Publishers whose feed has no picture usually declare one for link previews
+// (og:image). Only the publisher's own pages are read, robots.txt is respected,
+// and each run has a fixed request and time budget.
+const OG_MAX = Number(process.env.OG_MAX ?? 700);
+const OG_BUDGET_MS = Number(process.env.OG_BUDGET_MS || 150000);
+const OG_BYTES = 300000;
+
+const onSite = (url, site) => {
+  const host = hostOf(url);
+  return !!site && (host === site || host.endsWith("." + site));
+};
+const privateAddress = address =>
+  /^(0\.|10\.|127\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.|::|f[cd]|fe80:)/i.test(address);
+
+function parseRobots(text) {
+  const rules = [];
+  let ours = false;
+  let inAgents = false;
+  for (const line of text.split(/\r?\n/)) {
+    const match = line.replace(/#.*/, "").trim().match(/^([a-z-]+)\s*:\s*(.*)$/i);
+    if (!match) continue;
+    const key = match[1].toLowerCase();
+    const value = match[2].trim();
+    if (key === "user-agent") {
+      if (!inAgents) ours = false;
+      inAgents = true;
+      if (value === "*") ours = true;
+      continue;
+    }
+    inAgents = false;
+    if (ours && value && (key === "allow" || key === "disallow")) rules.push([key === "allow", value]);
+  }
+  return rules;
+}
+
+// The longest matching rule wins.
+function robotsAllow(rules, path) {
+  let allowed = true;
+  let length = 0;
+  for (const [allow, rule] of rules) {
+    const pattern = rule.replace(/[.+?^{}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*");
+    if (rule.length > length && new RegExp("^" + pattern).test(path)) {
+      allowed = allow;
+      length = rule.length;
+    }
+  }
+  return allowed;
+}
+
+const robots = new Map();
+function robotsFor(origin) {
+  if (!robots.has(origin)) {
+    robots.set(origin, fetch(origin + "/robots.txt", { headers: { "user-agent": UA }, signal: AbortSignal.timeout(5000) })
+      .then(async res => (res.ok ? parseRobots((await res.text()).slice(0, 100000)) : []))
+      .catch(() => []));
+  }
+  return robots.get(origin);
+}
+
+async function readHead(res) {
+  const decoder = new TextDecoder();
+  let html = "";
+  let bytes = 0;
+  for await (const chunk of res.body) {
+    bytes += chunk.length;
+    html += decoder.decode(chunk, { stream: true });
+    if (bytes >= OG_BYTES || /<\/head>/i.test(html)) break; // leaving the loop cancels the download
+  }
+  return html;
+}
+
+function metaImage(html, base) {
+  const tags = html.match(/<meta\b[^>]*>/gi) || [];
+  for (const name of ["og:image:secure_url", "og:image", "twitter:image"]) {
+    for (const tag of tags) {
+      if (tag.match(/\b(?:property|name)\s*=\s*["']([^"']+)["']/i)?.[1].toLowerCase() !== name) continue;
+      const content = tag.match(/\bcontent\s*=\s*(?:"([^"]*)"|'([^']*)')/i);
+      const raw = decodeEntities(content?.[1] ?? content?.[2] ?? "");
+      if (!raw) continue;
+      try {
+        const url = securePhoto(new URL(raw, base).href);
+        if (url && !/(logo|default|placeholder|no[-_]?image)/i.test(url)) return url;
+      } catch {
+        /* try next */
+      }
+    }
+  }
+  return "";
+}
+
+async function pagePhoto(link, site) {
+  let url = link.replace(/^http:/i, "https:");
+  for (let hop = 0; hop < 4; hop++) {
+    const u = new URL(url);
+    if (u.protocol !== "https:" || u.username || u.port || !onSite(url, site)) return "";
+    const addresses = await dns.lookup(u.hostname, { all: true });
+    if (addresses.some(a => privateAddress(a.address))) return "";
+    if (!robotsAllow(await robotsFor(u.origin), u.pathname + u.search)) return "";
+    const res = await fetch(u, {
+      headers: { "user-agent": UA, accept: "text/html" },
+      redirect: "manual", // every hop is checked again
+      signal: AbortSignal.timeout(6000)
+    });
+    const to = res.headers.get("location");
+    if (res.status >= 300 && res.status < 400 && to) {
+      await res.body?.cancel();
+      url = new URL(to, u).href;
+      continue;
+    }
+    if (!res.ok || !/text\/html/i.test(res.headers.get("content-type") || "")) {
+      await res.body?.cancel();
+      return "";
+    }
+    return metaImage(await readHead(res), url);
+  }
+  return "";
+}
+
+async function addPagePhotos(list) {
+  const deadline = Date.now() + OG_BUDGET_MS;
+  const siteOf = item => hostOf(configByName.get(item.s)?.h || "");
+  // Google News links never match the publisher's host, so they are skipped.
+  const todo = list
+    .filter(i => !i.imageUrl && !(i.noImg >= 2) && imagesAllowed(configByName.get(i.s)) && onSite(i.l, siteOf(i)))
+    .sort((a, b) => (b.o === "bd") - (a.o === "bd") || b.d - a.d)
+    .slice(0, OG_MAX);
+  let found = 0;
+
+  await pool(todo, 8, async item => {
+    if (Date.now() > deadline) return;
+    let photo = "";
+    try {
+      photo = await pagePhoto(item.l, siteOf(item));
+    } catch {
+      /* counted below, tried once more on a later run */
+    }
+    if (photo) {
+      Object.assign(item, { imageUrl: photo, imagePermitted: true });
+      found++;
+    } else item.noImg = (item.noImg || 0) + 1;
+  });
+
+  // A picture shared by 3 or more stories of one publisher is its banner, not a story photo.
+  const uses = new Map();
+  const keyOf = i => `${i.s}|${i.imageUrl}`;
+  for (const i of list) if (i.imageUrl) uses.set(keyOf(i), (uses.get(keyOf(i)) || 0) + 1);
+  for (const i of list) {
+    if (!i.imageUrl || uses.get(keyOf(i)) < 3) continue;
+    delete i.imageUrl;
+    delete i.imageCredit;
+    delete i.imagePermitted;
+    i.noImg = 2;
+  }
+  console.log(`Page photos: ${found} found in ${todo.length} candidates`);
+}
+
+await addPagePhotos(items);
 
 /* ------------------------------------------------------------- sources */
 

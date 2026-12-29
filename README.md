@@ -20,7 +20,7 @@ Live site: https://allin1news.pages.dev/
 
 ## Photos
 
-`"images": "feed"` in `feeds.json` shows the photo each publisher puts in its own feed (`media:content`, `media:thumbnail`, image `enclosure`, `<image>` or the first picture in the story text), credited underneath. To remove one publisher's photos, add `"img": false` to it. Article pages are never fetched and Google News items have no photo. A feed carrying a photo is not a licence to reuse it, so act on removal requests.
+`"images": "feed"` in `feeds.json` shows the photo each publisher puts in its own feed (`media:content`, `media:thumbnail`, image `enclosure`, `<image>` or the first picture in the story text), credited underneath. To remove one publisher's photos, add `"img": false` to it. If the feed has no picture, the article page on the publisher's own site is read once for its `og:image` (robots.txt respected, at most 700 pages per run). Google News items have no photo. A feed carrying a photo is not a licence to reuse it, so act on removal requests.
 
 ## Weather widget
 
