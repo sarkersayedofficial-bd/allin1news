@@ -380,9 +380,9 @@ async function pool(list, size, worker) {
 
 /* --------------------------------------------------------------- parse */
 
-// Photos: a feed carrying a picture is not permission to show it. Only publishers
-// marked "img": true in feeds.json (or every feed when "images": "feed") get one.
-const imagesAllowed = paper => !!paper && (cfg.images === "feed" || paper.img === true);
+// Photos come only from the publisher's own feed. "images": "feed" in feeds.json turns
+// them on for every publisher; "img": false removes one publisher (takedown requests).
+const imagesAllowed = paper => !!paper && paper.img !== false && (cfg.images === "feed" || paper.img === true);
 
 function publicHttps(value) {
   try {
@@ -397,6 +397,10 @@ function publicHttps(value) {
   }
 }
 
+// The site is HTTPS, so plain or protocol-relative addresses are upgraded. A picture
+// that then fails to load is replaced by artwork in the browser.
+const securePhoto = url => publicHttps(String(url || "").trim().replace(/^(http:)?\/\//i, "https://"));
+
 function feedImage(block) {
   for (const match of block.matchAll(/<(media:content|media:thumbnail|enclosure)\b([^>]*)>/gi)) {
     const tag = match[1].toLowerCase();
@@ -407,7 +411,22 @@ function feedImage(block) {
       tag === "media:thumbnail" ||
       /^image\//i.test(type) ||
       (tag === "media:content" && !type && (attr("medium") === "image" || /\.(jpe?g|png|webp|avif|gif)(\?|$)/i.test(url)));
-    const safe = isImage ? publicHttps(url) : "";
+    const safe = isImage ? securePhoto(url) : "";
+    if (safe) return safe;
+  }
+
+  const own = securePhoto(getTag(block, "image"));
+  if (own) return own;
+
+  // Many feeds (WordPress and others) put the picture inside the story text.
+  const body = block.match(/<(content:encoded|description|content|summary)\b[^>]*>[\s\S]*?<\/\1\s*>/gi) || [];
+  for (const [tag] of decodeEntities(body.join(" ")).matchAll(/<img\b[^>]*>/gi)) {
+    const src = decodeEntities(tag.match(/\ssrc\s*=\s*["']([^"']+)["']/i)?.[1] || "");
+    const size = name => Number(tag.match(new RegExp(`\\s${name}\\s*=\\s*["']?(\\d+)`, "i"))?.[1] || Infinity);
+    // tracking pixels, avatars and emoji are not story photos
+    if (size("width") < 80 || size("height") < 80) continue;
+    if (/gravatar|feedburner|doubleclick|s\.w\.org|\/emoji\/|pixel|spacer|1x1/i.test(src)) continue;
+    const safe = securePhoto(src);
     if (safe) return safe;
   }
   return "";

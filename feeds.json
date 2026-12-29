@@ -1,6 +1,6 @@
 {
  "version": 2,
- "images": "allowlist",
+ "images": "feed",
  "note": "Publishers: n=name, h=homepage, o=country (bd|in|pk|intl), g=language, r=region, fs=optional explicit feed URLs (string or {u,r}). Publishers without fs use RSS autodiscovery, then the Google News RSS site: fallback.",
  "papers": [
   {

@@ -1,6 +1,6 @@
 # AllIn1News
 
-A bilingual (Bengali and English) news aggregator with nearly 500 publishers from Bangladesh, India, Pakistan and the rest of the world. It shows headlines, the publisher name and logo, the publication time and a link to the original story. It never copies full articles; photos appear only for approved publishers.
+A bilingual (Bengali and English) news aggregator with nearly 500 publishers from Bangladesh, India, Pakistan and the rest of the world. It shows headlines, the publisher name and logo, the publication time and a link to the original story. It never copies full articles; photos come only from publishers' own feeds.
 
 Live site: https://allin1news.pages.dev/
 
@@ -20,7 +20,7 @@ Live site: https://allin1news.pages.dev/
 
 ## Photos
 
-No photo is shown until a publisher is approved. Add `"img": true` to a publisher in `feeds.json` after checking its terms, or set `"images": "feed"` to show the photo of every native feed (your own responsibility). Photos come from `media:content`, `media:thumbnail` or image `enclosure`; article pages are never fetched and Google News items have no photo. Each photo is credited underneath.
+`"images": "feed"` in `feeds.json` shows the photo each publisher puts in its own feed (`media:content`, `media:thumbnail`, image `enclosure`, `<image>` or the first picture in the story text), credited underneath. To remove one publisher's photos, add `"img": false` to it. Article pages are never fetched and Google News items have no photo. A feed carrying a photo is not a licence to reuse it, so act on removal requests.
 
 ## Weather widget
 
