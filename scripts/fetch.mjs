@@ -187,13 +187,27 @@ const normTitle = title =>
 /* ----------------------------------------------------------- categories */
 
 const EN = (words) => new RegExp(`\\b(?:${words})\\b`, "i");
-const BN = (words) => new RegExp(`(?:${words})`);
+// NFC on both sides: Bengali letters such as য় can be encoded in two ways.
+const BN = (words) => new RegExp(`(?:${words.normalize("NFC")})`);
+// Like BN, but the word must not start in the middle of another word
+// (বিনিয়োগ is not নিয়োগ, সহজ is not হজ).
+const BNW = (words) => new RegExp(`(?<![\\u0980-\\u09FF])(?:${words.normalize("NFC")})`);
 
 const RULES = [
   [
     "weather",
     EN("weather|cyclone|hurricane|typhoon|tornado|heat ?wave|cold ?wave|monsoon|rainfall|downpour|thunderstorm|storm surge|flash flood|flood(?:s|ing)?|landslides?|cloudburst|low pressure|imd|met department|meteorological"),
     BN("আবহাওয়া|ঘূর্ণিঝড়|বন্যা|বৃষ্টি|তাপপ্রবাহ|শৈত্যপ্রবাহ|নিম্নচাপ|কালবৈশাখী|বজ্রপাত|সতর্কসংকেত|জলোচ্ছ্বাস|মৌসুমী|मौसम|चक्रवात|बाढ़|बारिश|लू|शीतलहर|موسم|سیلاب|بارش|طوفان")
+  ],
+  [
+    "jobs",
+    EN("jobs|job circular|job openings?|recruitment|vacanc(?:y|ies)|hiring|bcs|employment|layoffs?|career"),
+    BNW("চাকরি|চাকুরি|চাকরির|নিয়োগ|বিসিএস|কর্মসংস্থান|ক্যারিয়ার|शिक्षक भर्ती|भर्ती|नौकरी|ملازمت|بھرتی")
+  ],
+  [
+    "opinion",
+    EN("opinion|editorial|op-ed"),
+    BNW("মতামত|সম্পাদকীয়|উপসম্পাদকীয়|কলাম")
   ],
   [
     "entertainment",
@@ -204,6 +218,36 @@ const RULES = [
     "sports",
     EN("sports?|cricket|football|soccer|tennis|olympics?|fifa|icc|bpl|ipl|matches|match|tournament|champions league|world cup|golf|hockey|badminton"),
     BN("খেলা|ক্রিকেট|ফুটবল|বিশ্বকাপ|ম্যাচ|খেলোয়াড়|অলিম্পিক|বিপিএল")
+  ],
+  [
+    "expat",
+    EN("expats?|expatriates?|migrant workers?|diaspora|remittances?"),
+    BNW("প্রবাস|প্রবাসী|রেমিট্যান্স|অভিবাসী")
+  ],
+  [
+    "education",
+    EN("education|schools?|college|university|universities|students?|admissions?|exam results?|ssc|hsc|campus"),
+    BNW("শিক্ষা|শিক্ষার্থী|শিক্ষক|বিশ্ববিদ্যালয়|স্কুল|কলেজ|মাদ্রাসা|এসএসসি|এইচএসসি|ভর্তি পরীক্ষা|ক্যাম্পাস")
+  ],
+  [
+    "health",
+    EN("health|hospitals?|doctors?|disease|dengue|virus|vaccines?|cancer|medical"),
+    BNW("স্বাস্থ্য|হাসপাতাল|ডেঙ্গু|চিকিৎসা|চিকিৎসক|ভাইরাস|রোগী|টিকা")
+  ],
+  [
+    "crime",
+    EN("crime|murder(?:ed)?|arrest(?:ed|s)?|police|court|fraud|robbery|smuggling|rape|jailed"),
+    BNW("হত্যা|খুন|গ্রেপ্তার|গ্রেফতার|ধর্ষণ|পুলিশ|আদালত|হাইকোর্ট|মামলা|ডাকাতি|ছিনতাই|অপরাধ|কারাগার")
+  ],
+  [
+    "religion",
+    EN("religion|religious|islamic|hajj|umrah|ramadan|eid|puja|temple|mosque|church"),
+    BNW("ধর্ম(?!ঘট)|ইসলামি|ইসলামিক|হজ|ওমরাহ|রমজান|রোজা|নামাজ|মসজিদ|মন্দির|পূজা|ঈদ")
+  ],
+  [
+    "lifestyle",
+    EN("lifestyle|recipes?|fashion|travel|tourism|beauty|wellness"),
+    BNW("লাইফস্টাইল|জীবনযাপন|রেসিপি|রান্না|ফ্যাশন|রূপচর্চা|ভ্রমণ|পর্যটন")
   ],
   [
     "politics",
@@ -238,7 +282,7 @@ function categoryOf(url, title, paper, forced) {
     path = "";
   }
 
-  const text = `${path} ${title}`.replace(/[-_/]+/g, " ");
+  const text = `${path} ${title}`.replace(/[-_/]+/g, " ").normalize("NFC");
 
   for (const [category, en, bn] of RULES) {
     if (en.test(text) || bn.test(text)) return category;
@@ -336,6 +380,42 @@ async function pool(list, size, worker) {
 
 /* --------------------------------------------------------------- parse */
 
+// Photos: a feed carrying a picture is not permission to show it. Only publishers
+// marked "img": true in feeds.json (or every feed when "images": "feed") get one.
+const imagesAllowed = paper => !!paper && (cfg.images === "feed" || paper.img === true);
+
+function publicHttps(value) {
+  try {
+    const u = new URL(value);
+    const host = u.hostname.toLowerCase();
+    if (u.protocol !== "https:" || u.username || u.password || u.href.length > 600) return "";
+    // names only: no IP literals, localhost or private suffixes
+    if (!host.includes(".") || /^[\d.]+$/.test(host) || host.startsWith("[") || /\.(local|internal|localhost|lan|home)\.?$/.test(host)) return "";
+    return u.href;
+  } catch {
+    return "";
+  }
+}
+
+function feedImage(block) {
+  for (const match of block.matchAll(/<(media:content|media:thumbnail|enclosure)\b([^>]*)>/gi)) {
+    const tag = match[1].toLowerCase();
+    const attr = name => decodeEntities(match[2].match(new RegExp(`\\b${name}\\s*=\\s*["']([^"']+)["']`, "i"))?.[1] || "");
+    const type = attr("type");
+    const url = attr("url");
+    const isImage =
+      tag === "media:thumbnail" ||
+      /^image\//i.test(type) ||
+      (tag === "media:content" && !type && (attr("medium") === "image" || /\.(jpe?g|png|webp|avif|gif)(\?|$)/i.test(url)));
+    const safe = isImage ? publicHttps(url) : "";
+    if (safe) return safe;
+  }
+  return "";
+}
+
+const imageCreditOf = block =>
+  cleanText(block.match(/<media:credit\b[^>]*>([\s\S]*?)<\/media:credit>/i)?.[1] || "").slice(0, 80);
+
 function isFeedDocument(text) {
   const head = text.replace(/^﻿/, "").slice(0, 4000);
   return /<(rss|feed|rdf:RDF)\b/i.test(head);
@@ -425,7 +505,12 @@ function parseFeed(xml, paper, feedUrl, opts = {}) {
 
     if (!title || !publisher) continue;
 
+    const image = !opts.googleTopic && !opts.googleSite && imagesAllowed(paper) ? feedImage(block) : "";
+    const credit = image ? imageCreditOf(block) : "";
+
     items.push({
+      ...(image && { imageUrl: image, imagePermitted: true }),
+      ...(credit && { imageCredit: credit }),
       t: title,
       l: link,
       s: publisher,
@@ -665,6 +750,12 @@ function consider(item, preferNew) {
     g: item.g || paper?.g || "en"
   };
   delete entry.k;
+  // Permission can be withdrawn: stored photos follow the current feeds.json.
+  if (!imagesAllowed(paper)) {
+    delete entry.imageUrl;
+    delete entry.imageCredit;
+    delete entry.imagePermitted;
+  }
 
   const key = canonicalUrl(entry.l);
   const existing = byKey.get(key);

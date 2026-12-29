@@ -1,6 +1,6 @@
 # AllIn1News
 
-A bilingual (Bengali and English) news aggregator with nearly 500 publishers from Bangladesh, India, Pakistan and the rest of the world. It shows headlines, the publisher name and logo, the publication time and a link to the original story. It never copies full articles.
+A bilingual (Bengali and English) news aggregator with nearly 500 publishers from Bangladesh, India, Pakistan and the rest of the world. It shows headlines, the publisher name and logo, the publication time and a link to the original story. It never copies full articles; photos appear only for approved publishers.
 
 Live site: https://allin1news.pages.dev/
 
@@ -8,7 +8,7 @@ Live site: https://allin1news.pages.dev/
 
 - Default feed: Bangladesh. Menu: Bangladesh, India, Pakistan, International, Regional (South Asia, Asia-Pacific, Middle East, Europe, Africa, Americas)
 - The chosen country or region is remembered after a reload and is not changed by the language switch
-- Categories including Weather (cyclone, flood, rainfall, heatwave and warning news; this is news only, not a live forecast)
+- Categories: National, Politics, Business, Jobs, Education, Health, Law & Crime, World, Expatriates, Sports, Entertainment, Technology, Religion, Lifestyle, Opinion and Weather (weather is news only, not a live forecast)
 - Search, Saved stories (kept even after a story leaves the 3-day feed), sorting and compact view
 - Light and dark themes, Bengali and English interface
 - Publisher logos next to every story, and the duplicated publisher name is removed from headlines
@@ -17,6 +17,14 @@ Live site: https://allin1news.pages.dev/
 - Search engine basics: meta tags, Open Graph, structured data, `robots.txt`, `sitemap.xml` and a web app manifest
 - News directory with active, failing and offline publishers, filtered by country
 - Automatic updates every 30 minutes (Cloudflare Worker starts the GitHub Actions workflow)
+
+## Photos
+
+No photo is shown until a publisher is approved. Add `"img": true` to a publisher in `feeds.json` after checking its terms, or set `"images": "feed"` to show the photo of every native feed (your own responsibility). Photos come from `media:content`, `media:thumbnail` or image `enclosure`; article pages are never fetched and Google News items have no photo. Each photo is credited underneath.
+
+## Weather widget
+
+Current weather and a 3-day forecast from [Open-Meteo](https://open-meteo.com/) (no key; the free tier is for non-commercial use, data is CC BY 4.0). Dhaka is the default. With location permission the position is rounded to about 1 km, sent to Open-Meteo and to BigDataCloud (for the place name), and cached in the visitor's browser.
 
 ## Structure
 

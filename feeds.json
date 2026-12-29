@@ -1,5 +1,6 @@
 {
  "version": 2,
+ "images": "allowlist",
  "note": "Publishers: n=name, h=homepage, o=country (bd|in|pk|intl), g=language, r=region, fs=optional explicit feed URLs (string or {u,r}). Publishers without fs use RSS autodiscovery, then the Google News RSS site: fallback.",
  "papers": [
   {
@@ -3885,6 +3886,14 @@
    "g": "en",
    "c": "weather",
    "q": "(hurricane OR tornado OR \"winter storm\" OR flood OR heatwave OR wildfire) (\"United States\" OR Canada OR Mexico OR Brazil OR Caribbean)"
-  }
+  },
+  {"id": "job-bd-bn", "n": "চাকরির খবর (বাংলাদেশ)", "o": "bd", "r": "south-asia", "g": "bn", "c": "jobs", "q": "(চাকরি OR \"নিয়োগ বিজ্ঞপ্তি\" OR বিসিএস) বাংলাদেশ"},
+  {"id": "job-bd-en", "n": "Job News (Bangladesh)", "o": "bd", "r": "south-asia", "g": "en", "c": "jobs", "q": "(\"job circular\" OR recruitment OR vacancy OR BCS) Bangladesh"},
+  {"id": "job-in-en", "n": "Job News (India)", "o": "in", "r": "south-asia", "g": "en", "c": "jobs", "q": "(recruitment OR vacancy OR \"job openings\") India"},
+  {"id": "job-pk-en", "n": "Job News (Pakistan)", "o": "pk", "r": "south-asia", "g": "en", "c": "jobs", "q": "(recruitment OR vacancy OR \"job openings\") Pakistan"},
+  {"id": "edu-bd-bn", "n": "শিক্ষা সংবাদ (বাংলাদেশ)", "o": "bd", "r": "south-asia", "g": "bn", "c": "education", "q": "(শিক্ষা OR বিশ্ববিদ্যালয় OR এসএসসি OR এইচএসসি) বাংলাদেশ"},
+  {"id": "health-bd-bn", "n": "স্বাস্থ্য সংবাদ (বাংলাদেশ)", "o": "bd", "r": "south-asia", "g": "bn", "c": "health", "q": "(স্বাস্থ্য OR হাসপাতাল OR ডেঙ্গু) বাংলাদেশ"},
+  {"id": "expat-bd-bn", "n": "প্রবাস সংবাদ (বাংলাদেশ)", "o": "bd", "r": "south-asia", "g": "bn", "c": "expat", "q": "(প্রবাসী OR রেমিট্যান্স) বাংলাদেশ"},
+  {"id": "religion-bd-bn", "n": "ধর্ম সংবাদ (বাংলাদেশ)", "o": "bd", "r": "south-asia", "g": "bn", "c": "religion", "q": "(ধর্ম OR হজ OR ওমরাহ OR রমজান) বাংলাদেশ"}
  ]
 }

@@ -36,6 +36,9 @@ for (const item of data.items) {
   }
   if (!COUNTRIES.has(item.o)) throw new Error(`Item has no valid country: ${item.l}`);
   if (!item.r) throw new Error(`Item has no region: ${item.l}`);
+  if (item.imageUrl && (item.imagePermitted !== true || !String(item.imageUrl).startsWith("https://"))) {
+    throw new Error(`Item has an unsafe or unapproved image: ${item.l}`);
+  }
 
   let url;
   try {
