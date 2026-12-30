@@ -51,7 +51,7 @@ scripts/fetch.mjs                   news fetcher
 scripts/sync.mjs                    D1 pull, push and migration
 scripts/images.mjs                  photo queue processor
 scripts/lib/                        shared helpers
-scripts/verify-api.mjs, health.mjs  checks
+scripts/verify-api.mjs, verify-site.mjs, health.mjs  checks
 scripts/validate-feeds.mjs, validate-data.mjs
 feeds.json                          publishers and weather topics
 ```

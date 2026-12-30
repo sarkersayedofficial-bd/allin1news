@@ -76,6 +76,15 @@ const row = (await api("news/export?limit=1")).items[0];
 const again = await api("news/upsert", { items: [{ id: row.id + 1, u: row.u, l: row.l, t: row.t, s: row.s, c: row.c, o: row.o, r: row.r, g: row.g, d: row.d, k: row.k }] });
 const after = await api("stats");
 check(after.news.total === stats.news.total, "sending a known story again adds nothing", `changes ${again.changes}`);
+
+// Retention: a test story older than 3 days is inserted and then cleaned away.
+const old = Date.now() - 4 * 86400000;
+const testId = Math.floor(old / 1000) * 1000000 + 7;
+await api("news/upsert", { items: [{ id: testId, u: "https://example.invalid/retention-test", l: "https://example.invalid/retention-test", t: "Retention test", s: "Retention test", c: "national", o: "intl", r: "global", g: "en", d: old }] });
+const before = await get(`/api/news/${testId}?check=1`);
+const cleaned = await api("maintenance", {});
+const gone = await get(`/api/news/${testId}?check=2`);
+check(before.status === 200 && gone.status === 404 && cleaned.expiredStories >= 1, "retention removes stories older than 3 days", `${cleaned.expiredStories} removed`);
 console.log("STATS " + JSON.stringify(after));
 
 if (failures) {
