@@ -6,7 +6,7 @@
 // text is never copied.
 
 import fs from "node:fs";
-import dns from "node:dns/promises";
+import { UA, hostOf, decodeEntities, shortError, securePhoto, onSite, robotsAllow, robotsFor, pagePhoto, canonicalUrl, normTitle } from "./lib/web.mjs";
 
 const OUT = process.env.OUT_FILE || "docs/data/news.json";
 // Stories older than 24 hours live in a second file so the page opens fast.
@@ -27,9 +27,6 @@ const OFFLINE_AFTER = 48 * 60 * 60 * 1000;
 const MAX_FUTURE = 60 * 60 * 1000;
 const MAX_PER_FEED = 40;
 const MAX_TOTAL = 30000;
-// Many news sites answer 403 to unknown bots, so the request looks like a normal browser.
-const UA =
-  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 AllIn1NewsReader/3.0";
 
 const now = Date.now();
 const startedAt = Date.now();
@@ -41,13 +38,6 @@ if (!Array.isArray(cfg.papers) || !cfg.papers.length) {
 
 const topics = Array.isArray(cfg.topics) ? cfg.topics : [];
 
-const hostOf = value => {
-  try {
-    return new URL(value).hostname.replace(/^www\./, "").toLowerCase();
-  } catch {
-    return "";
-  }
-};
 const paperHosts = cfg.papers.map(paper => ({ paper, host: hostOf(paper.h) }));
 const paperNames = new Map(
   cfg.papers.map(paper => [paper.n.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ""), paper])
@@ -66,26 +56,6 @@ function matchPaper(sourceUrl, name) {
 
 /* ---------------------------------------------------------------- text */
 
-function decodeEntities(value = "") {
-  return String(value)
-    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
-    .replace(/&#x([\da-f]+);/gi, (_, hex) => safeCodePoint(parseInt(hex, 16)))
-    .replace(/&#(\d+);/g, (_, dec) => safeCodePoint(Number(dec)))
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .replace(/&apos;/g, "'")
-    .replace(/&nbsp;/g, " ")
-    .replace(/&amp;/g, "&");
-}
-
-function safeCodePoint(n) {
-  try {
-    return String.fromCodePoint(n);
-  } catch {
-    return "";
-  }
-}
 
 function cleanText(value = "") {
   // Decode twice: some feeds double-escape markup inside titles.
@@ -159,31 +129,6 @@ function fixFuture(published, now, offsetMs) {
   const fixed = candidates.find(c => c <= now + slack);
   return fixed === undefined ? null : Math.min(fixed, now);
 }
-
-function canonicalUrl(url) {
-  try {
-    const u = new URL(url);
-    u.hash = "";
-    for (const key of [...u.searchParams.keys()]) {
-      if (/^(utm_|fbclid|gclid|ref$|ref_|source$|cmpid|ocid)/i.test(key)) {
-        u.searchParams.delete(key);
-      }
-    }
-    u.hostname = u.hostname.toLowerCase();
-    let href = u.href;
-    if (href.endsWith("/") && u.pathname !== "/") href = href.slice(0, -1);
-    return href;
-  } catch {
-    return url;
-  }
-}
-
-const normTitle = title =>
-  String(title)
-    .toLowerCase()
-    .replace(/[^\p{L}\p{M}\p{N}\s]/gu, " ")
-    .replace(/\s+/g, " ")
-    .trim();
 
 /* ----------------------------------------------------------- categories */
 
@@ -308,10 +253,6 @@ async function gate(host, gap) {
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
-function shortError(error) {
-  const msg = String(error?.cause?.code || error?.message || error);
-  return msg.replace(/\s+/g, " ").slice(0, 120);
-}
 
 async function fetchText(url, deadline) {
   const host = new URL(url).hostname;
@@ -385,22 +326,6 @@ async function pool(list, size, worker) {
 // them on for every publisher; "img": false removes one publisher (takedown requests).
 const imagesAllowed = paper => !!paper && paper.img !== false && (cfg.images === "feed" || paper.img === true);
 
-function publicHttps(value) {
-  try {
-    const u = new URL(value);
-    const host = u.hostname.toLowerCase();
-    if (u.protocol !== "https:" || u.username || u.password || u.href.length > 600) return "";
-    // names only: no IP literals, localhost or private suffixes
-    if (!host.includes(".") || /^[\d.]+$/.test(host) || host.startsWith("[") || /\.(local|internal|localhost|lan|home)\.?$/.test(host)) return "";
-    return u.href;
-  } catch {
-    return "";
-  }
-}
-
-// The site is HTTPS, so plain or protocol-relative addresses are upgraded. A picture
-// that then fails to load is replaced by artwork in the browser.
-const securePhoto = url => publicHttps(String(url || "").trim().replace(/^(http:)?\/\//i, "https://"));
 
 function feedImage(block) {
   for (const match of block.matchAll(/<(media:content|media:thumbnail|enclosure)\b([^>]*)>/gi)) {
@@ -563,61 +488,6 @@ const GL_COUNTRY = { bd: "BD", in: "IN", pk: "PK", intl: "US" };
 
 /* ------------------------------------------------------- publisher site */
 
-const onSite = (url, site) => {
-  const host = hostOf(url);
-  return !!site && (host === site || host.endsWith("." + site));
-};
-const privateAddress = address =>
-  /^(0\.|10\.|127\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.|::|f[cd]|fe80:)/i.test(address);
-
-function parseRobots(text) {
-  const rules = [];
-  let ours = false;
-  let inAgents = false;
-  for (const line of text.split(/\r?\n/)) {
-    const match = line.replace(/#.*/, "").trim().match(/^([a-z-]+)\s*:\s*(.*)$/i);
-    if (!match) continue;
-    const key = match[1].toLowerCase();
-    const value = match[2].trim();
-    if (key === "user-agent") {
-      if (!inAgents) ours = false;
-      inAgents = true;
-      if (value === "*") ours = true;
-      continue;
-    }
-    inAgents = false;
-    if (ours && value && (key === "allow" || key === "disallow")) rules.push([key === "allow", value]);
-  }
-  return rules;
-}
-
-// The longest matching rule wins.
-function robotsAllow(rules, path) {
-  let allowed = true;
-  let length = 0;
-  for (const [allow, rule] of rules) {
-    const pattern = rule.replace(/[.+?^{}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*");
-    if (rule.length > length && new RegExp("^" + pattern).test(path)) {
-      allowed = allow;
-      length = rule.length;
-    }
-  }
-  return allowed;
-}
-
-const robots = new Map();
-function robotsFor(origin) {
-  if (!robots.has(origin)) {
-    robots.set(origin, fetch(origin + "/robots.txt", { headers: { "user-agent": UA }, signal: AbortSignal.timeout(5000) })
-      .then(async res => {
-        const text = res.ok ? (await res.text()).slice(0, 200000) : "";
-        const sitemaps = [...text.matchAll(/^\s*sitemap\s*:\s*(\S+)/gim)].map(m => m[1]);
-        return { rules: parseRobots(text), sitemaps };
-      })
-      .catch(() => ({ rules: [], sitemaps: [] })));
-  }
-  return robots.get(origin);
-}
 
 /* -------------------------------------------------------- news sitemaps */
 
@@ -1005,67 +875,7 @@ items.sort((a, b) => b.d - a.d);
 // and each run has a fixed request and time budget.
 const OG_MAX = Number(process.env.OG_MAX ?? 1500);
 const OG_BUDGET_MS = Number(process.env.OG_BUDGET_MS || 240000);
-const OG_BYTES = 300000;
 
-async function readHead(res) {
-  const decoder = new TextDecoder();
-  let html = "";
-  let bytes = 0;
-  for await (const chunk of res.body) {
-    bytes += chunk.length;
-    html += decoder.decode(chunk, { stream: true });
-    if (bytes >= OG_BYTES || /<\/head>/i.test(html)) break; // leaving the loop cancels the download
-  }
-  return html;
-}
-
-function metaImage(html, base) {
-  const tags = html.match(/<meta\b[^>]*>/gi) || [];
-  for (const name of ["og:image:secure_url", "og:image", "twitter:image"]) {
-    for (const tag of tags) {
-      if (tag.match(/\b(?:property|name)\s*=\s*["']([^"']+)["']/i)?.[1].toLowerCase() !== name) continue;
-      const content = tag.match(/\bcontent\s*=\s*(?:"([^"]*)"|'([^']*)')/i);
-      const raw = decodeEntities(content?.[1] ?? content?.[2] ?? "");
-      if (!raw) continue;
-      try {
-        const url = securePhoto(new URL(raw, base).href);
-        if (url && !/(logo|default|placeholder|no[-_]?image)/i.test(url)) return url;
-      } catch {
-        /* try next */
-      }
-    }
-  }
-  return "";
-}
-
-async function pagePhoto(link, site) {
-  let url = link.replace(/^http:/i, "https:");
-  for (let hop = 0; hop < 4; hop++) {
-    const u = new URL(url);
-    if (u.protocol !== "https:" || u.username || u.port || !onSite(url, site)) return { why: "off site" };
-    const addresses = await dns.lookup(u.hostname, { all: true });
-    if (addresses.some(a => privateAddress(a.address))) return { why: "private address" };
-    if (!robotsAllow((await robotsFor(u.origin)).rules, u.pathname + u.search)) return { why: "robots.txt" };
-    const res = await fetch(u, {
-      headers: { "user-agent": UA, accept: "text/html" },
-      redirect: "manual", // every hop is checked again
-      signal: AbortSignal.timeout(6000)
-    });
-    const to = res.headers.get("location");
-    if (res.status >= 300 && res.status < 400 && to) {
-      await res.body?.cancel();
-      url = new URL(to, u).href;
-      continue;
-    }
-    if (!res.ok || !/text\/html/i.test(res.headers.get("content-type") || "")) {
-      await res.body?.cancel();
-      return { why: res.ok ? "not a web page" : `HTTP ${res.status}` };
-    }
-    const photo = metaImage(await readHead(res), url);
-    return photo ? { photo } : { why: "no og:image" };
-  }
-  return { why: "too many redirects" };
-}
 
 async function addPagePhotos(list) {
   const deadline = Date.now() + OG_BUDGET_MS;

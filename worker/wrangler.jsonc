@@ -1,0 +1,23 @@
+// Reference configuration of the deployed API Worker. It can be redeployed with
+// `npx wrangler deploy` from this folder; no secret is stored here.
+{
+  "name": "allin1news-api",
+  "main": "index.js",
+  "compatibility_date": "2026-12-14",
+  "workers_dev": true,
+  "cache": { "enabled": true },
+  "observability": { "enabled": true },
+  "triggers": { "crons": ["15 0 * * *"] },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "allin1news-db", "database_id": "b17d9479-ccd4-4721-af52-5b216fcbd840" }
+  ],
+  "vars": {
+    "ALLOW_ORIGIN": "https://allin1news.pages.dev",
+    "GITHUB_REPO": "sarkersayedofficial-bd/allin1news",
+    "WRITE_BUDGET": "92000"
+  },
+  "ratelimits": [
+    { "name": "READ_LIMIT", "namespace_id": "7101", "simple": { "limit": 120, "period": 60 } },
+    { "name": "SEARCH_LIMIT", "namespace_id": "7102", "simple": { "limit": 30, "period": 60 } }
+  ]
+}

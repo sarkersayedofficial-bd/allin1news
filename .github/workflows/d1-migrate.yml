@@ -1,0 +1,59 @@
+name: D1 migration and checks
+
+# Imports docs/data/*.json into the D1 database, checks the live API, then runs
+# one small collection and photo batch against D1. Safe to run again: stories
+# that are already in D1 are skipped. Nothing is committed to the repository.
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/d1-migrate.yml]
+  workflow_dispatch:
+  # One-off top-up after the D1 daily write allowance resets (00:00 UTC).
+  schedule:
+    - cron: "30 0 31 12 *"
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: allin1news-d1-write
+  cancel-in-progress: false
+
+jobs:
+  migrate:
+    name: Migrate and verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Import the JSON data into D1
+        env:
+          MIGRATE_MAX: ${{ github.event_name == 'schedule' && '8000' || '12000' }}
+        run: node scripts/sync.mjs migrate docs/data
+
+      - name: Check the live API
+        if: ${{ github.event_name != 'schedule' }}
+        run: node scripts/verify-api.mjs
+
+      - name: Trial collection against D1
+        if: ${{ github.event_name != 'schedule' }}
+        env:
+          OUT_FILE: ${{ runner.temp }}/news/news.json
+          NEW_PER_RUN: "500"
+          OG_MAX: "0"
+        run: |
+          node scripts/sync.mjs pull "$RUNNER_TEMP/news"
+          node scripts/fetch.mjs
+          node scripts/validate-data.mjs
+          node scripts/sync.mjs push "$RUNNER_TEMP/news"
+
+      - name: Trial photo batch
+        if: ${{ github.event_name != 'schedule' }}
+        env:
+          IMAGE_MAX: "40"
+        run: node scripts/images.mjs
