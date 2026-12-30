@@ -111,7 +111,8 @@ async function listNews(env, params) {
   const publisher = (params.get("publisher") || "").slice(0, 120);
   if (publisher) {
     const row = await env.DB.prepare("SELECT id FROM publishers WHERE name=?1").bind(publisher).first();
-    if (row) add("publisher_id=?", row.id);
+    // Stories imported before the publisher table was filled have no publisher_id.
+    if (row) add("(publisher_id=? OR (publisher_id IS NULL AND publisher_name=?))", row.id, publisher);
     else add("publisher_name=?", publisher);
   }
 

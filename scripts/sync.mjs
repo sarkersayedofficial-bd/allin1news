@@ -195,6 +195,23 @@ async function push(dir, migrate) {
     ...(i.img ? { img: i.img, icr: i.icr, isrc: "feed" } : needsPhoto(i) ? { need: 1 } : {})
   });
 
+  // Publisher health. Saved before the stories so they can be linked to their
+  // publisher. The migration only fills an empty table.
+  const known = migrate ? (await api("publishers")).publishers.length : 0;
+  if (!known) {
+    const sources = new Map((out.sources || []).map(s => [s.n, s]));
+    const list = cfg.papers.map(p => {
+      const s = sources.get(p.n) || {};
+      return {
+        n: p.n, domain: hostOf(p.h || ""), h: p.h, o: p.o, r: p.r, g: p.g, category: "news",
+        feed: s.feed || p.fs?.[0]?.u || p.f || "", feedType: s.feedType || null,
+        feedCount: Array.isArray(p.fs) ? p.fs.length : p.f ? 1 : 0,
+        state: s.state || null, error: s.error || null, itemCount: s.itemCount || 0, fails: s.fails || 0, lastOk: s.lastOk || null
+      };
+    });
+    await api("publishers", { publishers: list });
+  }
+
   let written = 0, sent = 0, deferred = false;
   const upsert = async body => {
     const result = await api("news/upsert", body);
@@ -232,22 +249,6 @@ async function push(dir, migrate) {
   for (const i of migrate ? backlog.slice(0, 1500) : backlog) tasks.set(i.u, { u: i.u, p: Date.now() - i.d < DAY ? 2 : 3, n: 0 });
   const taskList = [...tasks.values()];
   for (let at = 0; at < taskList.length && !deferred; at += BATCH) await upsert({ tasks: taskList.slice(at, at + BATCH) });
-
-  // Publisher health (the migration only fills an empty table).
-  const known = migrate ? (await api("publishers")).publishers.length : 0;
-  if (!known) {
-    const sources = new Map((out.sources || []).map(s => [s.n, s]));
-    const list = cfg.papers.map(p => {
-      const s = sources.get(p.n) || {};
-      return {
-        n: p.n, domain: hostOf(p.h || ""), h: p.h, o: p.o, r: p.r, g: p.g, category: "news",
-        feed: s.feed || p.fs?.[0]?.u || p.f || "", feedType: s.feedType || null,
-        feedCount: Array.isArray(p.fs) ? p.fs.length : p.f ? 1 : 0,
-        state: s.state || null, error: s.error || null, itemCount: s.itemCount || 0, fails: s.fails || 0, lastOk: s.lastOk || null
-      };
-    });
-    await api("publishers", { publishers: list });
-  }
 
   const meta = {};
   for (const scope of SCOPES) meta[`home:${scope}`] = snapshot(live, scope);

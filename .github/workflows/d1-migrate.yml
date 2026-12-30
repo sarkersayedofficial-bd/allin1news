@@ -33,7 +33,8 @@ jobs:
 
       - name: Import the JSON data into D1
         env:
-          MIGRATE_MAX: ${{ github.event_name == 'schedule' && '8000' || '12000' }}
+          # The first import ran on 30 Dec; later manual runs only verify.
+          MIGRATE_MAX: ${{ github.event_name == 'schedule' && '8000' || '0' }}
         run: node scripts/sync.mjs migrate docs/data
 
       - name: Check the live API
