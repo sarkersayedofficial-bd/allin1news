@@ -1,19 +1,16 @@
 name: Update AllIn1News
 
+# Collects headlines and writes them to the D1 database through the API Worker.
+# Nothing is committed, so a news update never redeploys the website.
+# The timer is the Cloudflare Worker `allin1news-corn`, which starts this
+# workflow through workflow_dispatch every 5 hours.
 on:
-  # Run on every push to main, except when the push only changes the
-  # generated data file (prevents a self-triggering loop).
   push:
-    branches:
-      - main
-    paths-ignore:
-      - docs/data/news.json
-      - docs/data/news-3d.json
-
-  # No "schedule" here on purpose: the 30 minute timer is a Cloudflare Worker
-  # that starts this workflow through workflow_dispatch.
-
-  # Manual run from the Actions tab.
+    branches: [main]
+    paths:
+      - feeds.json
+      - scripts/**
+      - .github/workflows/update-news.yml
   workflow_dispatch:
     inputs:
       validate_feeds:
@@ -22,12 +19,12 @@ on:
         default: false
 
 permissions:
-  contents: write
+  contents: read
+  id-token: write # signs in to the API Worker; no stored secret
 
-# Only one update at a time. A run that is already going is never cancelled
-# half way, so the data file is not left half written.
+# One collection at a time; a running one is never cut off half way.
 concurrency:
-  group: allin1news-update
+  group: allin1news-collect
   cancel-in-progress: false
 
 env:
@@ -38,6 +35,9 @@ jobs:
     name: Fetch and Update News
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      OUT_FILE: ${{ github.workspace }}/.work/news.json
+      OG_MAX: "0" # photos are found by the separate image workflow
 
     steps:
       - name: Checkout repository
@@ -56,11 +56,17 @@ jobs:
         continue-on-error: true
         run: node scripts/validate-feeds.mjs --live | tee feed-validation.txt
 
+      - name: Read current stories from D1
+        run: node scripts/sync.mjs pull .work
+
       - name: Fetch news
         run: node scripts/fetch.mjs
 
       - name: Validate news data
         run: node scripts/validate-data.mjs
+
+      - name: Write changes to D1
+        run: node scripts/sync.mjs push .work
 
       - name: Upload feed validation report
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.validate_feeds }}
@@ -68,17 +74,3 @@ jobs:
         with:
           name: feed-validation
           path: feed-validation.txt
-
-      - name: Commit updated news data
-        run: |
-          git config user.name "allin1news-bot"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-
-          git add docs/data/news.json docs/data/news-3d.json
-
-          if git diff --cached --quiet; then
-            echo "No news changes detected."
-          else
-            git commit -m "chore: update news data"
-            git push || { git pull --rebase origin main && git push; }
-          fi

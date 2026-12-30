@@ -62,6 +62,17 @@ async function pull(dir) {
 
 /* ----------------------------------------------------------------- push */
 
+// How many new stories this run may add: what is left of today's write budget,
+// shared between the collections still to come (every 5 hours, UTC).
+async function allowance() {
+  const { metadata, writeBudget } = await api("stats");
+  const now = new Date();
+  const used = Number(metadata[`writes:${now.toISOString().slice(0, 10)}`] || 0);
+  const runsLeft = [0, 5, 10, 15, 20].filter(hour => hour > now.getUTCHours()).length + 1;
+  const share = Math.floor((writeBudget - used - 14000) / runsLeft / 5);
+  return Math.max(200, Math.min(NEW_PER_RUN, share));
+}
+
 function idFor(url, published) {
   let hash = 2166136261;
   for (let i = 0; i < url.length; i++) hash = Math.imul(hash ^ url.charCodeAt(i), 16777619);
@@ -180,7 +191,7 @@ async function push(dir, migrate) {
 
   const all = [...collected.values()].sort((a, b) => b.d - a.d);
   const fresh = all.filter(i => !old.has(i.u));
-  const chosen = (migrate ? fresh.slice(0, MIGRATE_MAX) : fairPick(fresh, NEW_PER_RUN)).sort((a, b) => b.d - a.d);
+  const chosen = (migrate ? fresh.slice(0, MIGRATE_MAX) : fairPick(fresh, await allowance())).sort((a, b) => b.d - a.d);
   const changed = migrate ? [] : all.filter(i => {
     const o = old.get(i.u);
     return o && (o.t !== i.t || o.c !== i.c || o.o !== i.o || o.r !== i.r || (i.img && i.img !== o.img));

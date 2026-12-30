@@ -1,0 +1,34 @@
+name: Find story photos
+
+# Separate from collection and from website deployment: works through the photo
+# queue in D1 and saves only picture addresses there.
+on:
+  workflow_run:
+    workflows: [Update AllIn1News]
+    types: [completed]
+  schedule:
+    - cron: "37 */3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: allin1news-images
+  cancel-in-progress: false
+
+jobs:
+  images:
+    name: Photo queue
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Process a batch of photo tasks
+        run: node scripts/images.mjs
+      - name: Health check (fails, and so notifies, if collection stopped)
+        run: node scripts/health.mjs

@@ -35,6 +35,7 @@
 </script>
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://allin1news-api.sarkersayed-official.workers.dev" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -549,8 +550,9 @@ footer{background:var(--navy);border-top:3px solid var(--red);padding:36px 0;col
 
 <script>
 "use strict";
-const DATA_URL="data/news.json";
-const OLDER_URL="data/news-3d.json";
+// Stories come from the Worker API (Cloudflare D1), a page at a time.
+const API="https://allin1news-api.sarkersayed-official.workers.dev/api";
+const HOME_TTL=5*60000, API_PAGE=100;
 
 const I18N={
 bn:{
@@ -680,7 +682,10 @@ function filtered(){
   if(savedOnly){
     const fresh=new Map(data.items.map(i=>[i.l,i]));
     source=[...bookmarks.values()].map(b=>fresh.get(b.l)||b);
-  }else source=data.items;
+  }else{
+    const view=views.get(viewKey());
+    source=view&&view.items?view.items:data.items; // loaded stories stand in while a view loads
+  }
   const list=source.filter(i=>
     inScope(i)&&(savedOnly||Number(i.d)>=since)&&
     (category==="all"||i.c===category)&&
@@ -721,12 +726,8 @@ function buildCats(){
 }
 /* Story counts for the chosen region and time range. The 3-day archive loads on demand. */
 function renderCounts(){
-  const since=Date.now()-(period==="day"?86400000:3*86400000);
-  const n={all:0};
-  for(const i of data.items){
-    if(!inScope(i)||Number(i.d)<since)continue;
-    n.all++;n[i.c]=(n[i.c]||0)+1;
-  }
+  // Totals are worked out on the server: the page holds only some of the stories.
+  const n=homes.get(scope)?.counts?.[period]||{};
   document.querySelectorAll("[data-cat]").forEach(b=>{b.querySelector(".n").textContent=loaded?num(n[b.dataset.cat]||0):""});
 }
 function buildPeriods(){
@@ -817,11 +818,17 @@ function rowHTML(item){
 
 function renderLatest(items,shown){
   const list=$("latestList");
-  $("resultCount").textContent=`${num(items.length)} ${t("results")}`;
+  const view=savedOnly?null:views.get(viewKey());
+  const more=!!view?.cursor;
+  const known=savedOnly||search?0:homes.get(scope)?.counts?.[period]?.[category]||0;
+  const total=Math.max(known,items.length);
+  $("resultCount").textContent=`${num(total)}${search&&more?"+":""} ${t("results")}`;
   list.classList.toggle("compact",compact);
   if(failed&&!loaded){list.innerHTML=stateBlock("error",t("loadError"),t("loadErrorSub"),true);$("loadMore").hidden=true;return}
   if(!loaded){return}
   if(!items.length){
+    if(!savedOnly&&loading()){list.innerHTML='<div class="skel"></div>';$("loadMore").hidden=true;return}
+    if(!savedOnly&&broken()){list.innerHTML=stateBlock("error",t("loadError"),t("loadErrorSub"),true);$("loadMore").hidden=true;return}
     list.innerHTML=savedOnly?stateBlock("",t("savedEmpty"),t("savedEmptySub")):
       (data.items.length?stateBlock("",t("noNews"),t("noNewsSub")):stateBlock("",t("noData"),t("noDataSub")));
     $("loadMore").hidden=true;return;
@@ -829,7 +836,7 @@ function renderLatest(items,shown){
   list.setAttribute("role","list");
   const rest=sortMode==="newest"?items.filter(i=>!shown.has(i.l)):items;
   list.innerHTML=rest.slice(0,limit).map(rowHTML).join("");
-  $("loadMore").hidden=rest.length<=limit;
+  $("loadMore").hidden=rest.length<=limit&&!more;
 }
 
 let tickerKey="";
@@ -862,6 +869,7 @@ function render(forceTicker){
   renderTicker(forceTicker);
   renderPhotoSources();
   if($("directory").open)renderDirectory();
+  scheduleView();
 }
 
 /* ---------- front page: lead slider, side stories, trending ---------- */
@@ -898,7 +906,10 @@ function renderTop(items){
   if(!loaded){box.hidden=failed;return shown}
   box.hidden=savedOnly||!!search||!items.length;
   if(box.hidden)return shown;
-  const newest=[...items].sort((a,b)=>b.d-a.d),groups=groupsOf(newest);
+  // Stories shared by several publishers may be older than the loaded page.
+  const since=Date.now()-(period==="day"?86400000:3*86400000);
+  const extra=search?[]:(homes.get(scope)?.trending||[]).filter(i=>inScope(i)&&Number(i.d)>=since&&(category==="all"||i.c===category));
+  const newest=[...new Map([...items,...extra].map(i=>[i.l,i])).values()].sort((a,b)=>b.d-a.d),groups=groupsOf(newest);
   const usedKeys=new Set();
   const take=(i,g)=>{usedKeys.add(i.k??i.l);shown.add(i.l);return {i,g}};
   const leads=groups.slice(0,3).map(g=>take(g.arr.find(photoURL)||g.arr[0],g));
@@ -1017,44 +1028,116 @@ function renderDirectory(){
   $("dirMore").hidden=list.length<=dir.limit;
 }
 
-/* ---------- loading ---------- */
-// The first file holds the last 24 hours. Older stories are fetched once,
-// only when the 3-day view or a search needs them.
-let olderState=0; // 0 = not loaded, 1 = loading, 2 = loaded
-async function loadOlder(){
-  if(olderState!==0||!loaded)return;
-  olderState=1;
-  try{
-    const r=await fetch(OLDER_URL,{cache:"no-cache"});
-    if(!r.ok)throw new Error("HTTP "+r.status);
-    const d=await r.json();
-    const have=new Set(data.items.map(i=>i.l));
-    for(const i of Array.isArray(d.items)?d.items:[]){
-      if(have.has(i.l))continue;
-      i.o=i.o||"bd";i.r=i.r||"south-asia";data.items.push(i);
-    }
-    olderState=2;render();
-  }catch{olderState=0}
+/* ---------- data from the API ---------- */
+const homes=new Map();   // scope -> first page, counts and trending stories
+const views=new Map();   // scope|category|period|sort|search -> loaded pages
+const pool=new Map();    // every story seen, by link
+const pending=new Set();
+let viewTimer=0, sourcesAt=0;
+const viewKey=()=>[scope,category,period,sortMode,search.toLowerCase()].join("|");
+const homeKey=s=>[s,"all","day","newest",""].join("|");
+const broken=()=>!!views.get(viewKey())?.failed;
+const loading=()=>!broken()&&(pending.has(scope)||pending.has(viewKey())||(loaded&&!views.has(viewKey())));
+
+async function getJSON(path,fresh){
+  const r=await fetch(API+path,{cache:fresh?"reload":"default",signal:AbortSignal.timeout(12000)});
+  if(!r.ok)throw new Error("HTTP "+r.status);
+  return r.json();
 }
-const needsOlder=()=>period==="days3"||search.length>0;
-async function loadNews(manual){
-  const btn=$("refreshBtn");btn.classList.add("spin");
+function keep(list){
+  const out=(Array.isArray(list)?list:[]).filter(i=>i&&i.l&&i.t);
+  for(const i of out)pool.set(i.l,i);
+  data.items=[...pool.values()];
+  return out;
+}
+function useHome(s,d,at){
+  const h={items:keep(d.items),trending:keep(d.snapshot?.trending),counts:d.snapshot?.counts,updated:d.updated,cursor:d.cursor||null,at};
+  homes.set(s,h);
+  for(const key of [...views.keys()])if(key.startsWith(s+"|"))views.delete(key);
+  views.set(homeKey(s),{items:h.items,cursor:h.cursor});
+  return h;
+}
+async function loadHome(s,fresh){
+  const have=homes.get(s);
+  if(!fresh&&have&&Date.now()-have.at<HOME_TTL)return have;
+  pending.add(s);
   try{
-    const r=await fetch(DATA_URL,{cache:manual?"no-store":"no-cache"});
-    if(!r.ok)throw new Error("HTTP "+r.status);
-    const d=await r.json();
-    data={items:Array.isArray(d.items)?d.items:[],sources:Array.isArray(d.sources)?d.sources:[],summary:d.summary||{},updated:d.updated};
-    loaded=true;failed=false;pubHost=new Map();olderState=0;
-    for(const i of data.items){i.o=i.o||"bd";i.r=i.r||"south-asia"}
-    migrateOldBookmarks();
-    if(needsOlder())loadOlder();
+    const d=await getJSON("/news/home?scope="+encodeURIComponent(s),fresh);
+    // A short copy of the last good answer keeps the page usable if the API is down.
+    store("a1n-home-"+s,JSON.stringify({items:d.items.slice(0,60),updated:d.updated,
+      snapshot:{counts:d.snapshot?.counts,trending:(d.snapshot?.trending||[]).slice(0,45)}}));
+    return useHome(s,d,Date.now());
+  }finally{pending.delete(s)}
+}
+/* Loads the first page of the current view, or with more=true its next page. */
+async function loadView(more){
+  const key=viewKey(),view=views.get(key);
+  if(pending.has(key)||(more&&!view?.cursor)||(!more&&view))return;
+  pending.add(key);
+  const q=new URLSearchParams({scope,category,period:period==="day"?"day":"days3",sort:sortMode,limit:API_PAGE});
+  if(search)q.set("q",search.slice(0,80));
+  if(more)q.set("cursor",view.cursor);
+  try{
+    const d=await getJSON("/news?"+q);
+    const items=keep(d.items),before=more?views.get(key)?.items||[]:[];
+    views.set(key,{items:[...new Map([...before,...items].map(i=>[i.l,i])).values()],cursor:d.cursor});
     $("liveDot").classList.remove("bad");
-    $("updatedText").textContent=formatUpdated(d.updated);
-    render(true);
-  }catch(err){
-    if(!loaded){failed=true;render()}
+  }catch{
+    // Keep what is already on screen; "Load more" can be pressed again.
+    if(!more)views.set(key,{items:null,cursor:null,failed:true});
     $("liveDot").classList.add("bad");
-    $("updatedText").textContent=t("loadError");
+  }finally{
+    pending.delete(key);
+    render();
+  }
+}
+/* After every render: fetch whatever the chosen filters still lack. */
+function scheduleView(){
+  clearTimeout(viewTimer);
+  if(!loaded||savedOnly)return;
+  viewTimer=setTimeout(async()=>{
+    const s=scope;
+    if(!homes.has(s)){
+      if(pending.has(s)||views.get(homeKey(s))?.failed)return;
+      await loadNews(false);
+    }else if(!views.has(viewKey()))loadView(false);
+    else if(Date.now()-homes.get(s).at>HOME_TTL&&!pending.has(s))loadNews(false);
+  },search?350:0);
+}
+async function loadSources(){
+  if(Date.now()-sourcesAt<10*60000)return;
+  sourcesAt=Date.now();
+  try{
+    data.sources=(await getJSON("/publishers")).publishers;pubHost=new Map();render();
+  }catch{sourcesAt=0}
+}
+function loadMore(){
+  limit+=PAGE;render();
+  const view=views.get(viewKey());
+  if(view?.cursor&&filtered().length<limit+PAGE)loadView(true);
+}
+async function loadNews(manual){
+  const btn=$("refreshBtn"),s=scope;btn.classList.add("spin");
+  try{
+    const h=await loadHome(s,manual);
+    loaded=true;failed=false;data.updated=h.updated;
+    migrateOldBookmarks();
+    $("liveDot").classList.remove("bad");
+    $("updatedText").textContent=formatUpdated(h.updated);
+    render(true);
+    loadSources();
+  }catch(err){
+    let saved=null;
+    try{saved=JSON.parse(store("a1n-home-"+s)||"null")}catch{}
+    if(saved&&!homes.has(s)){
+      const h=useHome(s,saved,0);loaded=true;failed=false;data.updated=h.updated;render(true);
+    }else if(!loaded){failed=true;render()}
+    else if(!homes.has(s)){
+      for(const key of [homeKey(s),viewKey()])views.set(key,{items:null,cursor:null,failed:true});
+      render();
+    }
+    $("liveDot").classList.add("bad");
+    $("updatedText").textContent=saved?formatUpdated(saved.updated):t("loadError");
   }finally{btn.classList.remove("spin")}
 }
 
@@ -1078,7 +1161,7 @@ document.addEventListener("click",e=>{
   const ct=el.closest("[data-cat]");
   if(ct){category=ct.dataset.cat;limit=PAGE;render();ct.scrollIntoView({inline:"center",block:"nearest",behavior:"smooth"});return}
   const pe=el.closest("[data-period]");
-  if(pe){period=pe.dataset.period;limit=PAGE;render();if(needsOlder())loadOlder();return}
+  if(pe){period=pe.dataset.period;limit=PAGE;render();return}
   const bm=el.closest("[data-bookmark]");
   if(bm){
     const key=bm.dataset.bookmark;
@@ -1095,13 +1178,13 @@ document.addEventListener("click",e=>{
   if(lg&&lg.dataset.lang!==lang){lang=lg.dataset.lang;applyLanguage();return}
   const dc=el.closest("[data-dc]");if(dc){dir.country=dc.dataset.dc;dir.limit=DIR_PAGE;renderDirectory();return}
   const ds=el.closest("[data-ds]");if(ds){dir.state=ds.dataset.ds;dir.limit=DIR_PAGE;renderDirectory();return}
-  if(el.closest("#retryBtn")){loadNews(true)}
+  if(el.closest("#retryBtn")){views.delete(viewKey());views.delete(homeKey(scope));loadNews(true)}
 });
 $("themeBtn").addEventListener("click",()=>{theme=theme==="dark"?"light":"dark";applyTheme()});
 $("refreshBtn").addEventListener("click",()=>loadNews(true));
 let searchTimer;
-$("searchInput").addEventListener("input",e=>{clearTimeout(searchTimer);searchTimer=setTimeout(()=>{search=e.target.value.trim();limit=PAGE;render();if(needsOlder())loadOlder()},120)});
-$("loadMore").addEventListener("click",()=>{limit+=PAGE;render()});
+$("searchInput").addEventListener("input",e=>{clearTimeout(searchTimer);searchTimer=setTimeout(()=>{search=e.target.value.trim();limit=PAGE;render()},120)});
+$("loadMore").addEventListener("click",loadMore);
 $("savedToggle").addEventListener("click",()=>{savedOnly=!savedOnly;limit=PAGE;render()});
 $("sortSelect").addEventListener("change",e=>{sortMode=e.target.value;render()});
 $("trendAll").addEventListener("click",()=>{trendAll=!trendAll;render()});

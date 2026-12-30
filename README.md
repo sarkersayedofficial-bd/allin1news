@@ -12,11 +12,11 @@ Live site: https://allin1news.pages.dev/
 - Search, Saved stories (kept even after a story leaves the 3-day feed), sorting and compact view
 - Light and dark themes, Bengali and English interface
 - Publisher logos next to every story, and the duplicated publisher name is removed from headlines
-- Last 24 hours load first; the 3-day archive loads only when it is needed (3-day view or search)
+- Stories load a page at a time from the API; searching and filtering run on the server
 - Footer with credit, copyright and a removal contact for publishers
 - Search engine basics: meta tags, Open Graph, structured data, `robots.txt`, `sitemap.xml` and a web app manifest
 - News directory with active, failing and offline publishers, filtered by country
-- Automatic updates every 30 minutes (Cloudflare Worker starts the GitHub Actions workflow)
+- Automatic updates every 5 hours, without redeploying the website
 
 ## Photos
 
@@ -26,32 +26,76 @@ Live site: https://allin1news.pages.dev/
 
 Current weather and a 3-day forecast from [Open-Meteo](https://open-meteo.com/) (no key; the free tier is for non-commercial use, data is CC BY 4.0). Dhaka is the default. With location permission the position is rounded to about 1 km, sent to Open-Meteo and to BigDataCloud (for the place name), and cached in the visitor's browser.
 
+## Architecture
+
+```text
+Cloudflare Pages (static docs/)  ->  Worker allin1news-api  ->  D1 allin1news-db
+                                          ^            ^
+      GitHub Actions: update-news.yml ----+            +---- images.yml
+      (collect every 5 hours)                                (photo queue)
+```
+
+News and photo updates are written to D1 only, so they never commit to this
+repository or redeploy the website.
+
 ## Structure
 
 ```text
-.github/workflows/update-news.yml   schedule, push and manual trigger
-docs/index.html                     the website (GitHub Pages)
-docs/data/news.json                 last 24 hours + sources (generated)
-docs/data/news-3d.json              older stories, loaded on demand (generated)
-docs/logo-light.png, logo-dark.png, favicon.png, apple-touch-icon.png, og-image.png
-docs/robots.txt, sitemap.xml, manifest.webmanifest   search engine and install files
+.github/workflows/update-news.yml   collector: D1 -> fetch -> D1
+.github/workflows/images.yml        photo finder and health check
+.github/workflows/d1-migrate.yml    import of docs/data/*.json and live API checks
+worker/index.js                     API Worker (schema.sql, wrangler.jsonc)
+docs/index.html                     the website
+docs/data/*.json                    last JSON export, no longer updated (kept for rollback)
 scripts/fetch.mjs                   news fetcher
-scripts/validate-feeds.mjs          feed list and live feed validator
-scripts/validate-data.mjs           checks the generated data
+scripts/sync.mjs                    D1 pull, push and migration
+scripts/images.mjs                  photo queue processor
+scripts/lib/                        shared helpers
+scripts/verify-api.mjs, health.mjs  checks
+scripts/validate-feeds.mjs, validate-data.mjs
 feeds.json                          publishers and weather topics
 ```
 
+## API
+
+Base: `https://allin1news-api.sarkersayed-official.workers.dev`
+
+Public, read-only: `/api/health`, `/api/publishers`, `/api/news/home?scope=bd`,
+`/api/news`, `/api/news/latest`, `/api/news/category/:category`,
+`/api/news/publisher/:publisher`, `/api/news/search?q=`, `/api/news/:id`.
+Parameters: `scope`, `category`, `period=day|days3`, `sort=newest|oldest|source`,
+`cursor`, `limit` (up to 200).
+
+`/api/internal/*` accepts only this repository's GitHub Actions runs on `main`
+(GitHub OIDC token, audience `allin1news-api`); there is no password to leak.
+
+## D1 Free limits
+
+100,000 rows can be written a day. A new story costs four, so each collection
+adds at most 2,000 new stories (`NEW_PER_RUN`, shared fairly between
+publishers) and the Worker stops inserting at `WRITE_BUDGET`.
+
+## Rollback
+
+1. `git revert` the commit "switch the website and collector to D1" and push:
+   the old JSON collector and the old page come back.
+2. Run "Update AllIn1News" once from the Actions tab to refresh the JSON files.
+
+The Worker and database can stay; nothing else depends on them.
+
 ## Hosting
 
-The site is served from the `docs` folder (GitHub Pages: branch `main`, folder `/docs`; public address https://allin1news.pages.dev/). If it is also connected to Cloudflare Pages through Git, leave the build command empty and set the output directory to `docs`. Note that Cloudflare's free plan allows 500 builds a month, so do not auto-build on every data commit.
-
-## GitHub Pages
-
-Settings, Pages, Deploy from a branch, branch `main`, folder `/docs`.
+Cloudflare Pages serves the `docs` folder of branch `main`
+(https://allin1news.pages.dev/).
 
 ## How updates work
 
-The 30 minute timer is a Cloudflare Worker (cron `*/30 * * * *`) that starts the workflow with `workflow_dispatch`; GitHub's own `schedule` is not used. The workflow also runs on every push to `main` (except pushes that only change `docs/data/news.json`), and manually from Actions, Update AllIn1News, Run workflow. Only one run happens at a time.
+The Cloudflare Worker `allin1news-corn` (cron `0 */5 * * *`) starts the
+collector with `workflow_dispatch`. It reads the stories already in D1, fetches
+the feeds, merges them and writes back only what changed; stories older than 3
+days are deleted. After each collection (and every 3 hours) the photo workflow
+takes waiting stories from the queue, first visible cards first, and saves the
+picture address the publisher declares.
 
 For each publisher the fetcher tries, in order:
 
