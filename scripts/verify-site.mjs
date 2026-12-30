@@ -58,7 +58,8 @@ for (const category of ["national", "politics", "business", "jobs", "education",
   await page.click(`[data-cat="${category}"]`);
   await page.waitForFunction(() => !document.querySelector("#latestList .skel"), null, { timeout: 15000 });
   await page.waitForTimeout(400);
-  const total = (await rows(page)) + (await page.locator("#side .sidecard").count());
+  // With very few stories they can all sit in the lead slider and side cards.
+  const total = (await rows(page)) + (await page.locator("#side .sidecard").count()) + (await page.locator(".slide").count());
   check(total > 0, `category ${category}`, `${await page.locator("#resultCount").innerText()}`);
 }
 await page.click('[data-cat="all"]');
@@ -86,7 +87,7 @@ await page.click('[data-period="days3"]');
 await settle(page);
 check(await rows(page) > 0, "3-day view");
 await page.click('[data-period="day"]');
-await page.locator(".rbtn.star").first.click();
+await page.locator(".rbtn.star:visible").first().click();
 await page.click("#savedToggle");
 check(await rows(page) === 1, "saved stories");
 await page.click("#savedToggle");
