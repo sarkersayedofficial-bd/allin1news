@@ -77,8 +77,8 @@ publishers) and the Worker stops inserting at `WRITE_BUDGET`.
 
 ## Rollback
 
-1. `git revert` the commit "switch the website and collector to D1" and push:
-   the old JSON collector and the old page come back.
+1. Bring back the old page and the JSON collector, then push:
+   `git checkout 9bae639 -- docs/index.html .github/workflows/update-news.yml`
 2. Run "Update AllIn1News" once from the Actions tab to refresh the JSON files.
 
 The Worker and database can stay; nothing else depends on them.
