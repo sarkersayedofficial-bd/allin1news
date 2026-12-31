@@ -9,6 +9,10 @@ on:
   schedule:
     - cron: "37 */3 * * *"
   workflow_dispatch:
+    inputs:
+      verify_max:
+        description: "How many stored photo addresses to check in this run"
+        default: "300"
 
 permissions:
   contents: read
@@ -28,7 +32,9 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24
-      - name: Process a batch of photo tasks
+      - name: Process a batch of photo tasks and check stored photos
+        env:
+          VERIFY_MAX: ${{ inputs.verify_max || '300' }}
         run: node scripts/images.mjs
       - name: Health check (fails, and so notifies, if collection stopped)
         run: node scripts/health.mjs

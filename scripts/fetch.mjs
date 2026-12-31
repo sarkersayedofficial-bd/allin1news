@@ -6,7 +6,7 @@
 // text is never copied.
 
 import fs from "node:fs";
-import { UA, hostOf, decodeEntities, shortError, securePhoto, onSite, robotsAllow, robotsFor, pagePhoto, canonicalUrl, normTitle } from "./lib/web.mjs";
+import { UA, hostOf, decodeEntities, shortError, securePhoto, genericPicture, onSite, robotsAllow, robotsFor, pagePhoto, canonicalUrl, normTitle } from "./lib/web.mjs";
 
 const OUT = process.env.OUT_FILE || "docs/data/news.json";
 // Stories older than 24 hours live in a second file so the page opens fast.
@@ -26,7 +26,8 @@ const KEEP_MS = 3 * 24 * 60 * 60 * 1000;
 const OFFLINE_AFTER = 48 * 60 * 60 * 1000;
 const MAX_FUTURE = 60 * 60 * 1000;
 const MAX_PER_FEED = 40;
-const MAX_TOTAL = 30000;
+// The D1 collector keeps everything it was given, so it raises this limit.
+const MAX_TOTAL = Number(process.env.MAX_TOTAL || 30000);
 
 const now = Date.now();
 const startedAt = Date.now();
@@ -338,11 +339,11 @@ function feedImage(block) {
       /^image\//i.test(type) ||
       (tag === "media:content" && !type && (attr("medium") === "image" || /\.(jpe?g|png|webp|avif|gif)(\?|$)/i.test(url)));
     const safe = isImage ? securePhoto(url) : "";
-    if (safe) return safe;
+    if (safe && !genericPicture(safe)) return safe;
   }
 
   const own = securePhoto(getTag(block, "image"));
-  if (own) return own;
+  if (own && !genericPicture(own)) return own;
 
   // Many feeds (WordPress and others) put the picture inside the story text.
   const body = block.match(/<(content:encoded|description|content|summary)\b[^>]*>[\s\S]*?<\/\1\s*>/gi) || [];
@@ -353,7 +354,7 @@ function feedImage(block) {
     if (size("width") < 80 || size("height") < 80) continue;
     if (/gravatar|feedburner|doubleclick|s\.w\.org|\/emoji\/|pixel|spacer|1x1/i.test(src)) continue;
     const safe = securePhoto(src);
-    if (safe) return safe;
+    if (safe && !genericPicture(safe)) return safe;
   }
   return "";
 }

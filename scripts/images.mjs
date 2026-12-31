@@ -6,7 +6,7 @@
 
 import fs from "node:fs";
 import { api } from "./lib/api.mjs";
-import { hostOf, onSite, pagePhoto, shortError } from "./lib/web.mjs";
+import { hostOf, onSite, pagePhoto, shortError, checkPicture, checkPictures } from "./lib/web.mjs";
 
 const MAX = Number(process.env.IMAGE_MAX || 240);
 const BATCH = Number(process.env.IMAGE_BATCH || 40);
@@ -33,7 +33,10 @@ async function look(task) {
   if (!onSite(task.l, site)) return { id: task.id, status: "blocked", error: "off site" };
   try {
     const { photo, why } = await pagePhoto(task.l, site);
-    return photo ? { id: task.id, status: "found", img: photo, credit: task.s } : { id: task.id, status: outcome(why), error: why };
+    if (!photo) return { id: task.id, status: outcome(why), error: why };
+    // Only a picture that actually opens is saved.
+    if ((await checkPicture(photo)) === "broken") return { id: task.id, status: "none", error: "picture does not open" };
+    return { id: task.id, status: "found", img: photo, credit: task.s };
   } catch (error) {
     return { id: task.id, status: "retry", error: shortError(error) };
   }
@@ -70,8 +73,34 @@ while (total.processed < MAX && Date.now() - started < BUDGET_MS) {
   console.log(`Batch of ${results.length} saved; found ${total.found} of ${total.processed} so far`);
 }
 
+// Stored photo addresses are checked a batch at a time; dead ones are removed
+// and queued for a new lookup.
+const VERIFY_MAX = Number(process.env.VERIFY_MAX || 300);
+const verify = { checked: 0, ok: 0, broken: 0, unsure: 0 };
+while (verify.checked < VERIFY_MAX && Date.now() - started < BUDGET_MS) {
+  const batch = await api(`images/verify?limit=${Math.min(500, VERIFY_MAX - verify.checked)}`);
+  if (!batch.items.length) break;
+  const seen = await checkPictures(batch.items.map(i => i.img));
+  const results = batch.items.map(i => ({ id: i.id, result: seen.get(i.img) })).filter(i => i.result);
+  const broken = results.filter(r => r.result === "broken").map(r => r.id);
+  const part = {
+    checked: results.length,
+    ok: results.filter(r => r.result === "ok").length,
+    unsure: results.filter(r => r.result === "unsure").length
+  };
+  // The cursor moves only when the whole batch was looked at.
+  await api("images/verified", { ...part, broken, ...(results.length === batch.items.length ? { next: batch.next } : {}) });
+  verify.checked += part.checked;
+  verify.ok += part.ok;
+  verify.unsure += part.unsure;
+  verify.broken += broken.length;
+  if (!batch.next || results.length < batch.items.length) break;
+}
+console.log(`Photo check: ${JSON.stringify(verify)}`);
+
 const report = {
   ...total,
+  verify,
   writeBudgetReached: budgetReached,
   topReasons: Object.fromEntries([...reasons].sort((a, b) => b[1] - a[1]).slice(0, 8)),
   seconds: Math.round((Date.now() - started) / 1000)
@@ -81,7 +110,7 @@ await api("state", {
   meta: { last_image_run: new Date().toISOString() },
   logs: [{ source: "images", level: "info", message: "image run", data: JSON.stringify(report) }]
 });
-report.queue = (await api("stats")).imageTasks;
+report.queue = (await api("images/tasks")).tasks;
 console.log(JSON.stringify(report, null, 2));
 if (process.env.GITHUB_STEP_SUMMARY) {
   fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### Image run\n\n\`\`\`json\n${JSON.stringify(report, null, 2)}\n\`\`\`\n`);

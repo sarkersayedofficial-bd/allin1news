@@ -3,7 +3,7 @@ name: Update AllIn1News
 # Collects headlines and writes them to the D1 database through the API Worker.
 # Nothing is committed, so a news update never redeploys the website.
 # The timer is the Cloudflare Worker `allin1news-corn`, which starts this
-# workflow through workflow_dispatch every 5 hours.
+# workflow through workflow_dispatch every 30 minutes.
 on:
   push:
     branches: [main]
@@ -38,6 +38,8 @@ jobs:
     env:
       OUT_FILE: ${{ github.workspace }}/.work/news.json
       OG_MAX: "0" # photos are found by the separate image workflow
+      MAX_TOTAL: "80000" # D1 keeps more than the old JSON files did
+      INTERVAL_MIN: "30" # must match the allin1news-corn schedule
 
     steps:
       - name: Checkout repository

@@ -131,6 +131,70 @@ async function readHead(res) {
   return html;
 }
 
+// Site artwork (logo, "no image", fallback) is not the story's photo. Only the
+// file name is judged, so folders such as /logo/ or a real default.jpg pass.
+function genericPicture(url) {
+  try {
+    const name = decodeURIComponent(new URL(url).pathname.split("/").pop() || "").toLowerCase();
+    return /(^|[-_])(logo|placeholder|fallback|no[-_]?(image|img|photo))([-_.]|$)|^(default[-_](image|img|thumb|og|share|news)|og[-_](default|image))[-_.]/.test(name);
+  } catch {
+    return true;
+  }
+}
+
+// Asks for the picture's headers only. "broken" is certain (gone, unknown host,
+// or a web page instead of a picture); anything else that is not "ok" is left
+// alone, because a site may refuse a checker while showing readers the photo.
+async function checkPicture(url) {
+  try {
+    let at = url;
+    for (let hop = 0; hop < 4; hop++) {
+      const u = new URL(at);
+      if (!publicHttps(at)) return "unsure";
+      const addresses = await dns.lookup(u.hostname, { all: true });
+      if (addresses.some(a => privateAddress(a.address))) return "unsure";
+      const res = await fetch(u, {
+        headers: { "user-agent": UA, accept: "image/avif,image/webp,image/*,*/*;q=0.8", range: "bytes=0-1023" },
+        redirect: "manual",
+        signal: AbortSignal.timeout(8000)
+      });
+      const type = res.headers.get("content-type") || "";
+      const to = res.headers.get("location");
+      await res.body?.cancel();
+      if (res.status >= 300 && res.status < 400 && to) {
+        at = new URL(to, u).href;
+        continue;
+      }
+      if (res.status === 404 || res.status === 410) return "broken";
+      if (res.ok) return /^text\/html/i.test(type) ? "broken" : "ok";
+      return "unsure";
+    }
+    return "unsure";
+  } catch (error) {
+    return /ENOTFOUND/.test(String(error?.cause?.code || error?.code || "")) ? "broken" : "unsure";
+  }
+}
+
+// Runs the check over many addresses, never more than two at once per host.
+async function checkPictures(list, { concurrency = 16, budgetMs = 120000 } = {}) {
+  const deadline = Date.now() + budgetMs;
+  const queues = new Map();
+  for (const url of new Set(list)) (queues.get(hostOf(url)) || queues.set(hostOf(url), []).get(hostOf(url))).push(url);
+  const lanes = [...queues.values()].flatMap(q => [q, q]);
+  const results = new Map();
+  let next = 0;
+  await Promise.all(Array.from({ length: Math.min(concurrency, lanes.length) }, async () => {
+    while (next < lanes.length) {
+      const queue = lanes[next++];
+      while (queue.length && Date.now() < deadline) {
+        const url = queue.shift();
+        results.set(url, await checkPicture(url));
+      }
+    }
+  }));
+  return results;
+}
+
 function metaImage(html, base) {
   const tags = html.match(/<meta\b[^>]*>/gi) || [];
   for (const name of ["og:image:secure_url", "og:image", "twitter:image"]) {
@@ -141,7 +205,7 @@ function metaImage(html, base) {
       if (!raw) continue;
       try {
         const url = securePhoto(new URL(raw, base).href);
-        if (url && !/(logo|default|placeholder|no[-_]?image)/i.test(url)) return url;
+        if (url && !genericPicture(url)) return url;
       } catch {
         /* try next */
       }
@@ -204,4 +268,4 @@ const normTitle = title =>
     .replace(/\s+/g, " ")
     .trim();
 
-export { canonicalUrl, normTitle, UA, hostOf, decodeEntities, shortError, securePhoto, publicHttps, onSite, privateAddress, robotsAllow, robotsFor, pagePhoto };
+export { genericPicture, checkPicture, checkPictures, canonicalUrl, normTitle, UA, hostOf, decodeEntities, shortError, securePhoto, publicHttps, onSite, privateAddress, robotsAllow, robotsFor, pagePhoto };

@@ -16,7 +16,7 @@ Live site: https://allin1news.pages.dev/
 - Footer with credit, copyright and a removal contact for publishers
 - Search engine basics: meta tags, Open Graph, structured data, `robots.txt`, `sitemap.xml` and a web app manifest
 - News directory with active, failing and offline publishers, filtered by country
-- Automatic updates every 5 hours, without redeploying the website
+- Automatic updates every 30 minutes, without redeploying the website
 
 ## Photos
 
@@ -32,7 +32,7 @@ Current weather and a 3-day forecast from [Open-Meteo](https://open-meteo.com/) 
 Cloudflare Pages (static docs/)  ->  Worker allin1news-api  ->  D1 allin1news-db
                                           ^            ^
       GitHub Actions: update-news.yml ----+            +---- images.yml
-      (collect every 5 hours)                                (photo queue)
+      (collect every 30 minutes)                             (photo queue)
 ```
 
 News and photo updates are written to D1 only, so they never commit to this

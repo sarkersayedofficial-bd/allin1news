@@ -179,9 +179,11 @@ async function publishers(env, internal) {
 }
 
 async function health(env) {
-  const row = await env.DB.prepare("SELECT value FROM app_metadata WHERE key='last_collection'").first();
+  const res = await env.DB.prepare("SELECT value FROM app_metadata WHERE key='last_collection'").all();
+  const row = res.results[0];
   const age = row ? Math.round((Date.now() - Date.parse(row.value)) / 60000) : null;
-  return { ok: true, database: "ok", lastCollection: row?.value || null, ageMinutes: age, stale: age === null || age > 660 };
+  // Collection runs every 30 minutes; two hours without one means something is wrong.
+  return { ok: true, database: "ok", lastCollection: row?.value || null, ageMinutes: age, stale: age === null || age > 120, databaseBytes: res.meta.size_after };
 }
 
 async function publicRoute(env, url) {
@@ -209,6 +211,9 @@ async function publicRoute(env, url) {
 
 /* ----------------------------------------------------- internal: news */
 
+const KEEP_OR = (old, next) =>
+  "CASE WHEN excluded.image_url IS NULL OR news.image_status IN ('broken','banner') OR news.image_source='page' THEN " + old + " ELSE " + next + " END";
+
 const INSERT_NEWS =
   "INSERT INTO news (id,canonical_url,title,link,publisher_id,publisher_name,category,country,region,language,published_at,collected_at,updated_at,image_url,image_source,image_credit,image_permission_status,image_status,group_key) " +
   "SELECT j.value->>'$.id', j.value->>'$.u', j.value->>'$.t', j.value->>'$.l', p.id, j.value->>'$.s', j.value->>'$.c', j.value->>'$.o', j.value->>'$.r', j.value->>'$.g', j.value->>'$.d', ?2, ?2, " +
@@ -219,18 +224,23 @@ const INSERT_NEWS =
   "AND j.value->>'$.o' IN ('bd','in','pk','intl') AND j.value->>'$.id'>0 " +
   "AND (j.value->>'$.img' IS NULL OR j.value->>'$.img' LIKE 'https://%') " +
   "ON CONFLICT(canonical_url) DO UPDATE SET title=excluded.title, category=excluded.category, country=excluded.country, region=excluded.region, updated_at=excluded.updated_at, " +
-  "image_url=COALESCE(excluded.image_url,news.image_url), " +
-  "image_source=CASE WHEN excluded.image_url IS NULL THEN news.image_source ELSE excluded.image_source END, " +
-  "image_credit=CASE WHEN excluded.image_url IS NULL THEN news.image_credit ELSE excluded.image_credit END, " +
-  "image_permission_status=CASE WHEN excluded.image_url IS NULL THEN news.image_permission_status ELSE 'permitted' END, " +
-  "image_status=CASE WHEN excluded.image_url IS NULL THEN news.image_status ELSE 'ok' END " +
+  "image_url=" + KEEP_OR("news.image_url", "excluded.image_url") + ", " +
+  "image_source=" + KEEP_OR("news.image_source", "excluded.image_source") + ", " +
+  "image_credit=" + KEEP_OR("news.image_credit", "excluded.image_credit") + ", " +
+  "image_permission_status=" + KEEP_OR("news.image_permission_status", "'permitted'") + ", " +
+  "image_status=" + KEEP_OR("news.image_status", "'ok'") + " " +
   "WHERE news.title IS NOT excluded.title OR news.category IS NOT excluded.category OR news.country IS NOT excluded.country OR news.region IS NOT excluded.region " +
-  "OR (excluded.image_url IS NOT NULL AND news.image_url IS NOT excluded.image_url) " +
+  "OR (excluded.image_url IS NOT NULL AND news.image_status NOT IN ('broken','banner') AND news.image_source IS NOT 'page' AND news.image_url IS NOT excluded.image_url) " +
   "ON CONFLICT DO NOTHING";
 
 const CLEAR_IMAGES =
   "UPDATE news SET image_url=NULL, image_source=NULL, image_credit=NULL, image_permission_status='revoked', image_status='none', updated_at=?2 " +
   "WHERE canonical_url IN (SELECT value FROM json_each(?1,'$.clear')) AND image_url IS NOT NULL";
+
+const RELINK =
+  "UPDATE news SET canonical_url=r.value->>'$.to', link=r.value->>'$.link', updated_at=?2 FROM json_each(?1,'$.relink') r " +
+  "WHERE news.canonical_url=r.value->>'$.from' AND r.value->>'$.to' LIKE 'http%' AND r.value->>'$.link' LIKE 'http%' " +
+  "AND NOT EXISTS (SELECT 1 FROM news x WHERE x.canonical_url=r.value->>'$.to')";
 
 const INSERT_TASKS =
   "INSERT INTO image_tasks (news_id,priority,rank,status,attempts,created_at,updated_at) " +
@@ -245,11 +255,12 @@ async function upsert(env, body) {
   const limit = Number(env.WRITE_BUDGET);
   const used = await written(env);
   const counts = await env.DB.prepare(
-    "SELECT json_array_length(?1,'$.items') AS items, json_array_length(?1,'$.tasks') AS tasks, json_array_length(?1,'$.clear') AS clear"
+    "SELECT json_array_length(?1,'$.items') AS items, json_array_length(?1,'$.tasks') AS tasks, json_array_length(?1,'$.clear') AS clear, json_array_length(?1,'$.relink') AS relink"
   ).bind(body).first();
   if (used + (counts.items || 0) * 4 + (counts.tasks || 0) * 2 > limit) return { deferred: true, used };
   const now = Date.now();
   const statements = [];
+  if (counts.relink) statements.push(env.DB.prepare(RELINK).bind(body, now));
   if (counts.items) statements.push(env.DB.prepare(INSERT_NEWS).bind(body, now));
   if (counts.clear) statements.push(env.DB.prepare(CLEAR_IMAGES).bind(body, now));
   if (counts.tasks) statements.push(env.DB.prepare(INSERT_TASKS).bind(body, now));
@@ -257,20 +268,12 @@ async function upsert(env, body) {
   return { deferred: false, rows, changes: results.map(r => r.meta.changes), used: used + rows };
 }
 
-async function remove(env, body) {
-  const { rows, results } = await write(env, [
-    env.DB.prepare("DELETE FROM image_tasks WHERE news_id IN (SELECT id FROM news WHERE canonical_url IN (SELECT value FROM json_each(?1,'$.urls')))").bind(body),
-    env.DB.prepare("DELETE FROM news WHERE canonical_url IN (SELECT value FROM json_each(?1,'$.urls'))").bind(body)
-  ]);
-  return { rows, removed: results[1].meta.changes };
-}
-
 async function exportNews(env, params) {
   const before = Number(params.get("before")) || Number.MAX_SAFE_INTEGER;
   const limit = Math.min(1500, Math.max(1, Number(params.get("limit")) || 1000));
   const sql = "SELECT * FROM news WHERE id<?1 AND id>=?2 ORDER BY id DESC LIMIT " + limit;
   const row = await env.DB.prepare(
-    "SELECT json_group_array(json_object('id',id,'u',canonical_url,'t',title,'l',link,'s',publisher_name,'c',category,'d',published_at,'o',country,'r',region,'g',language,'k',group_key,'img',image_url,'icr',image_credit)) AS items, COUNT(*) AS n, MIN(id) AS last FROM (" + sql + ")"
+    "SELECT json_group_array(json_object('id',id,'u',canonical_url,'t',title,'l',link,'s',publisher_name,'c',category,'d',published_at,'o',country,'r',region,'g',language,'k',group_key,'img',image_url,'icr',image_credit,'is',image_status,'src',image_source)) AS items, COUNT(*) AS n, MIN(id) AS last FROM (" + sql + ")"
   ).bind(before, idFloor(Date.now() - KEEP_MS)).first();
   return '{"cursor":' + (row.n === limit ? row.last : null) + ',"items":' + row.items + "}";
 }
@@ -330,7 +333,8 @@ async function imageResults(env, body) {
   const { rows, results } = await write(env, [
     env.DB.prepare(
       "UPDATE news SET image_url=r.value->>'$.img', image_source='page', image_credit=r.value->>'$.credit', image_permission_status='permitted', image_status='ok', updated_at=?2 " +
-      "FROM " + R + " WHERE news.id=r.value->>'$.id' AND r.value->>'$.status'='found' AND r.value->>'$.img' LIKE 'https://%'"
+      "FROM " + R + " WHERE news.id=r.value->>'$.id' AND r.value->>'$.status'='found' AND r.value->>'$.img' LIKE 'https://%' " +
+      "AND NOT EXISTS (SELECT 1 FROM image_cache c WHERE c.cache_key=news.canonical_url AND c.result_status='broken' AND c.image_url=r.value->>'$.img')"
     ).bind(body, now),
     env.DB.prepare(
       "UPDATE news SET image_status='none' FROM " + R + " WHERE news.id=r.value->>'$.id' AND r.value->>'$.status' IN ('none','blocked') AND news.image_status='needed'"
@@ -345,7 +349,8 @@ async function imageResults(env, body) {
       "INSERT INTO image_cache (cache_key,image_url,source_url,attribution,permission_status,result_status,last_checked_at,expires_at) " +
       "SELECT n.canonical_url, r.value->>'$.img', n.link, r.value->>'$.credit', CASE WHEN r.value->>'$.status'='found' THEN 'permitted' ELSE 'none' END, r.value->>'$.status', ?2, ?3 " +
       "FROM " + R + " JOIN news n ON n.id=r.value->>'$.id' WHERE r.value->>'$.status' IN ('found','none','blocked') " +
-      "ON CONFLICT(cache_key) DO UPDATE SET image_url=excluded.image_url, result_status=excluded.result_status, last_checked_at=excluded.last_checked_at, expires_at=excluded.expires_at"
+      "ON CONFLICT(cache_key) DO UPDATE SET image_url=excluded.image_url, result_status=excluded.result_status, last_checked_at=excluded.last_checked_at, expires_at=excluded.expires_at " +
+      "WHERE image_cache.result_status<>'broken' OR excluded.result_status='found'"
     ).bind(body, now, now + KEEP_MS)
   ]);
   return { rows, found: results[0].meta.changes, tasks: results[2].meta.changes };
@@ -353,22 +358,97 @@ async function imageResults(env, body) {
 
 /* --------------------------------------------- maintenance and stats */
 
-async function maintenance(env) {
+// Stories are never deleted here. Only finished photo tasks, expired lookup
+// results and old logs are cleared. Runs at most every six hours.
+async function maintenance(env, body) {
   const now = Date.now();
   const floor = idFloor(now - KEEP_MS);
+  if (!body?.force) {
+    const last = await env.DB.prepare("SELECT updated_at FROM app_metadata WHERE key='last_maintenance'").first();
+    if (last && now - last.updated_at < 6 * 3600000) return { skipped: true, rows: 0 };
+  }
   const { results, rows } = await write(env, [
-    env.DB.prepare("DELETE FROM image_tasks WHERE news_id<?1").bind(floor),
-    env.DB.prepare("DELETE FROM news WHERE id<?1").bind(floor),
+    env.DB.prepare("DELETE FROM image_tasks WHERE news_id<?1 AND status IN ('done','none','blocked','exhausted')").bind(floor),
     env.DB.prepare("DELETE FROM image_cache WHERE expires_at<?1").bind(now),
-    env.DB.prepare("DELETE FROM system_logs WHERE at<?1").bind(now - 7 * DAY),
-    env.DB.prepare("DELETE FROM app_metadata WHERE key LIKE 'writes:%' AND updated_at<?1").bind(now - 7 * DAY),
+    env.DB.prepare("DELETE FROM system_logs WHERE at<?1").bind(now - 30 * DAY),
+    env.DB.prepare("DELETE FROM app_metadata WHERE key LIKE 'writes:%' AND updated_at<?1").bind(now - 30 * DAY),
     // One picture on three or more stories of a publisher is its banner, not a story photo.
     env.DB.prepare(
-      "UPDATE news SET image_url=NULL, image_source=NULL, image_credit=NULL, image_status='none' WHERE (publisher_name, image_url) IN " +
-      "(SELECT publisher_name, image_url FROM news WHERE image_url IS NOT NULL GROUP BY publisher_name, image_url HAVING COUNT(*)>=3)"
-    )
+      "UPDATE news SET image_url=NULL, image_source=NULL, image_credit=NULL, image_status='banner' WHERE id>=?1 AND (publisher_name, image_url) IN " +
+      "(SELECT publisher_name, image_url FROM news WHERE id>=?1 AND image_url IS NOT NULL GROUP BY publisher_name, image_url HAVING COUNT(*)>=3)"
+    ).bind(floor),
+    setMeta(env, "last_maintenance", new Date(now).toISOString())
   ]);
-  return { rows, expiredStories: results[1].meta.changes, expiredTasks: results[0].meta.changes, bannerImagesCleared: results[5].meta.changes };
+  return { rows, expiredStories: 0, finishedTasksCleared: results[0].meta.changes, bannerImagesCleared: results[4].meta.changes };
+}
+
+/* --------------------------------------- internal: photo address checks */
+
+// Walks the photos of current stories from newest to oldest, a small batch per
+// run, and starts again from the top when it reaches the end.
+async function verifyBatch(env, params) {
+  const limit = Math.min(500, Math.max(1, Number(params.get("limit")) || 300));
+  const meta = await env.DB.prepare("SELECT value FROM app_metadata WHERE key='verify_state'").first();
+  const state = JSON.parse(meta?.value || "{}");
+  const floor = idFloor(Date.now() - KEEP_MS);
+  const pick = below => env.DB.prepare(
+    "SELECT json_group_array(json_object('id',id,'img',image_url)) AS items, COUNT(*) AS n, MIN(id) AS last FROM " +
+    "(SELECT id, image_url FROM news WHERE id<?1 AND id>=?2 AND image_url IS NOT NULL ORDER BY id DESC LIMIT " + limit + ")"
+  ).bind(below, floor).first();
+  let row = await pick(state.cursor || Number.MAX_SAFE_INTEGER);
+  if (!row.n && state.cursor) row = await pick(Number.MAX_SAFE_INTEGER);
+  return '{"next":' + (row.n === limit ? row.last : 0) + ',"items":' + row.items + "}";
+}
+
+async function verified(env, body) {
+  const now = Date.now();
+  const input = JSON.parse(body);
+  const meta = await env.DB.prepare("SELECT value FROM app_metadata WHERE key='verify_state'").first();
+  const state = JSON.parse(meta?.value || "{}");
+  const add = (key, n) => (state[key] = (state[key] || 0) + (Number(n) || 0));
+  add("checked", input.checked);
+  add("ok", input.ok);
+  add("unsure", input.unsure);
+  add("broken", (input.broken || []).length);
+  state.since = state.since || new Date(now).toISOString();
+  state.at = new Date(now).toISOString();
+  if (input.next !== undefined) state.cursor = Number(input.next) || 0;
+  const B = "json_each(?1,'$.broken') b";
+  const statements = [setMeta(env, "verify_state", JSON.stringify(state))];
+  if ((input.broken || []).length) {
+    statements.push(
+      // The dead address is remembered for 30 days so a lookup cannot return it again.
+      env.DB.prepare(
+        "INSERT INTO image_cache (cache_key,image_url,source_url,permission_status,result_status,last_checked_at,expires_at) " +
+        "SELECT n.canonical_url, n.image_url, n.link, 'none', 'broken', ?2, ?3 FROM " + B + " JOIN news n ON n.id=b.value WHERE n.image_url IS NOT NULL " +
+        "ON CONFLICT(cache_key) DO UPDATE SET image_url=excluded.image_url, result_status='broken', last_checked_at=excluded.last_checked_at, expires_at=excluded.expires_at"
+      ).bind(body, now, now + 30 * DAY),
+      // Queue a fresh lookup on the story's own page (not for Google News links).
+      env.DB.prepare(
+        "INSERT INTO image_tasks (news_id,priority,rank,status,attempts,created_at,updated_at) " +
+        "SELECT n.id, 2, 0, 'pending', 0, ?2, ?2 FROM " + B + " JOIN news n ON n.id=b.value WHERE n.link NOT LIKE 'https://news.google.%' " +
+        "ON CONFLICT(news_id) DO UPDATE SET status='pending', priority=2, attempts=0, updated_at=?2 WHERE image_tasks.error_message IS NOT 'recovery'"
+      ).bind(body, now),
+      env.DB.prepare("UPDATE image_tasks SET error_message='recovery' WHERE news_id IN (SELECT value FROM json_each(?1,'$.broken')) AND status='pending'").bind(body),
+      env.DB.prepare(
+        "UPDATE news SET image_url=NULL, image_source=NULL, image_credit=NULL, image_status='broken', updated_at=?2 WHERE id IN (SELECT value FROM json_each(?1,'$.broken'))"
+      ).bind(body, now)
+    );
+  }
+  const { rows } = await write(env, statements);
+  return { rows, state };
+}
+
+// What the collector needs on every run, without counting whole tables.
+async function quickStats(env) {
+  const meta = await env.DB.prepare(
+    "SELECT key, value FROM app_metadata WHERE key IN ('last_collection','last_publishers','migrate_cursor','migrate_done','verify_state',?1)"
+  ).bind(today()).all();
+  return {
+    metadata: Object.fromEntries(meta.results.map(r => [r.key, r.value])),
+    databaseBytes: meta.meta.size_after,
+    writeBudget: Number(env.WRITE_BUDGET)
+  };
 }
 
 async function stats(env) {
@@ -392,7 +472,8 @@ async function internalRoute(request, env, url) {
   if (!(await authorized(request, env))) return reply(env, { error: "unauthorized" }, 401);
   const path = url.pathname.slice("/api/internal/".length);
   if (request.method === "GET") {
-    if (path === "stats") return reply(env, await stats(env));
+    if (path === "stats") return reply(env, url.searchParams.get("light") ? await quickStats(env) : await stats(env));
+    if (path === "images/verify") return reply(env, await verifyBatch(env, url.searchParams));
     if (path === "news/export") return reply(env, await exportNews(env, url.searchParams));
     if (path === "images/tasks") return reply(env, await taskSummary(env));
     if (path === "publishers") return reply(env, await publishers(env, true));
@@ -402,12 +483,12 @@ async function internalRoute(request, env, url) {
     const body = (await request.text()) || "{}";
     try { JSON.parse(body); } catch { return reply(env, { error: "invalid JSON" }, 400); }
     if (path === "news/upsert") return reply(env, await upsert(env, body));
-    if (path === "news/delete") return reply(env, await remove(env, body));
     if (path === "publishers") return reply(env, await savePublishers(env, body));
     if (path === "state") return reply(env, await saveState(env, body));
     if (path === "images/tasks") return reply(env, await claimTasks(env, body));
     if (path === "images/update") return reply(env, await imageResults(env, body));
-    if (path === "maintenance") return reply(env, await maintenance(env));
+    if (path === "images/verified") return reply(env, await verified(env, body));
+    if (path === "maintenance") return reply(env, await maintenance(env, JSON.parse(body)));
   }
   return reply(env, { error: "not found" }, 404);
 }

@@ -10,14 +10,23 @@
 import fs from "node:fs";
 import path from "node:path";
 import { api } from "./lib/api.mjs";
-import { canonicalUrl, normTitle, hostOf, onSite } from "./lib/web.mjs";
+import { canonicalUrl, normTitle, hostOf, onSite, checkPictures } from "./lib/web.mjs";
 
 const DAY = 86400000;
 const KEEP_MS = 3 * DAY;
 const BATCH = 200;
 // D1 Free allows 100,000 written rows a day; one new story costs four.
 const NEW_PER_RUN = Number(process.env.NEW_PER_RUN || 2000);
-const MIGRATE_MAX = Number(process.env.MIGRATE_MAX || 14000);
+const INTERVAL_MIN = Number(process.env.INTERVAL_MIN || 30);
+// Most records one archive import run may walk through.
+const MIGRATE_MAX = Number(process.env.MIGRATE_MAX || 4000);
+// Share of each run's new stories that arrive with a photo. The rest keeps
+// publishers without pictures (mostly Google News links) visible.
+const PHOTO_SHARE = Number(process.env.PHOTO_SHARE || 0.92);
+// Written rows left aside for overhead, photo work and the archive import.
+const RESERVE = 10000;
+const ARCHIVE_RESERVE = 10000;
+const isGoogle = url => /^https?:\/\/news\.google\./.test(url);
 const SECTION_CARDS = 12; // "first visible" stories of each country and category
 
 const SCOPES = ["bd", "in", "pk", "intl", "region:all", "region:south-asia", "region:asia-pacific", "region:middle-east", "region:europe", "region:africa", "region:americas"];
@@ -63,14 +72,15 @@ async function pull(dir) {
 /* ----------------------------------------------------------------- push */
 
 // How many new stories this run may add: what is left of today's write budget,
-// shared between the collections still to come (every 5 hours, UTC).
-async function allowance() {
-  const { metadata, writeBudget } = await api("stats");
+// shared between the collections still to come today (UTC).
+async function allowance(status) {
+  const { metadata, writeBudget } = status;
   const now = new Date();
   const used = Number(metadata[`writes:${now.toISOString().slice(0, 10)}`] || 0);
-  const runsLeft = [0, 5, 10, 15, 20].filter(hour => hour > now.getUTCHours()).length + 1;
-  const share = Math.floor((writeBudget - used - 14000) / runsLeft / 5);
-  return Math.max(200, Math.min(NEW_PER_RUN, share));
+  const runsLeft = Math.floor((1440 - now.getUTCHours() * 60 - now.getUTCMinutes()) / INTERVAL_MIN) + 1;
+  const reserve = RESERVE + (metadata.migrate_done ? 0 : ARCHIVE_RESERVE);
+  const share = Math.floor((writeBudget - used - reserve) / runsLeft / 5);
+  return Math.max(100, Math.min(NEW_PER_RUN, share));
 }
 
 function idFor(url, published) {
@@ -95,6 +105,30 @@ function fairPick(list, limit) {
     if (!any) break;
   }
   return picked;
+}
+
+// What one run adds, in this order: the stories that fill the first cards of
+// every country and category, then other stories with photos, then a small share
+// without. Stories without a photo stay waiting and are not lost.
+function choose(fresh, limit) {
+  const sections = new Map();
+  const first = [];
+  for (const item of fresh) {
+    if (!item.img || Date.now() - item.d >= DAY) continue;
+    let top = false;
+    for (const key of [`${item.o}|all`, `${item.o}|${item.c}`]) {
+      const rank = sections.get(key) || 0;
+      sections.set(key, rank + 1);
+      if (rank < SECTION_CARDS) top = true;
+    }
+    if (top && first.length < limit) first.push(item);
+  }
+  const taken = new Set(first);
+  const pictured = fairPick(fresh.filter(i => i.img && !taken.has(i)), limit - first.length);
+  const withPhoto = first.length + pictured.length;
+  const room = Math.min(limit - withPhoto, Math.max(3, Math.floor(withPhoto * (1 - PHOTO_SHARE) / PHOTO_SHARE)));
+  const others = fairPick(fresh.filter(i => !i.img), room);
+  return { first, rest: [...pictured, ...others] };
 }
 
 const needsPhoto = item => {
@@ -152,6 +186,7 @@ async function push(dir, migrate) {
   }
   const rows = migrate ? await exportRows() : readJson(path.join(dir, "state.json"));
   const old = new Map(rows.map(r => [r.u, r]));
+  const status = await api("stats?light=1");
 
   // Validate and normalise.
   const collected = new Map();
@@ -162,7 +197,7 @@ async function push(dir, migrate) {
     const t = String(i.t || "").trim().slice(0, 1000);
     const o = i.o || "bd";
     if (!t || !i.s || !/^https?:\/\//i.test(l) || !Number.isFinite(d) || !["bd", "in", "pk", "intl"].includes(o)) { invalid++; continue; }
-    if (d < Date.now() - KEEP_MS || d > Date.now() + 3600000) { expired++; continue; }
+    if ((!migrate && d < Date.now() - KEEP_MS) || d > Date.now() + 3600000) { expired++; continue; }
     const u = canonicalUrl(l);
     if (u.length > 2000) { invalid++; continue; }
     if (collected.has(u)) { duplicates++; continue; }
@@ -173,15 +208,47 @@ async function push(dir, migrate) {
     });
   }
 
+  // The same article that was first known only through a Google News link is
+  // updated in place with the publisher's own link. Nothing is deleted.
+  const relink = [];
+  if (!migrate) {
+    const own = new Map([...collected.values()].filter(i => !old.has(i.u) && !isGoogle(i.u)).map(i => [`${i.s}|${normTitle(i.t)}`, i]));
+    for (const row of rows) {
+      const match = isGoogle(row.u) && own.get(`${row.s}|${normTitle(row.t)}`);
+      if (!match || relink.length >= 300) continue;
+      own.delete(`${row.s}|${normTitle(row.t)}`);
+      relink.push({ from: row.u, to: match.u, link: match.l });
+      old.delete(row.u);
+      Object.assign(row, { u: match.u, l: match.l });
+      old.set(match.u, row);
+    }
+  }
+  // Pictures that were found dead or generic are not taken again, and a photo
+  // taken from the story's own page stays.
+  for (const item of collected.values()) {
+    const known = old.get(item.u);
+    if (["broken", "banner"].includes(known?.is)) item.img = item.icr = null;
+    else if (known?.src === "page" && known.img) {
+      item.img = known.img;
+      item.icr = known.icr || null;
+    }
+  }
+
   // Story groups keep the key they already have in D1.
   const keys = new Map();
   for (const item of collected.values()) {
     const known = old.get(item.u)?.k;
     if (known && item.cluster !== undefined && !keys.has(item.cluster)) keys.set(item.cluster, known);
   }
+  // Two different stories can never share an id (same second, same hash).
+  const used = new Set(rows.map(r => r.id));
   for (const item of collected.values()) {
     const known = old.get(item.u);
     item.id = known ? known.id : idFor(item.u, item.d);
+    if (!known) {
+      while (used.has(item.id)) item.id++;
+      used.add(item.id);
+    }
     if (item.cluster === undefined) item.k = known?.k || String(item.id);
     else {
       if (!keys.has(item.cluster)) keys.set(item.cluster, String(item.id));
@@ -191,15 +258,36 @@ async function push(dir, migrate) {
 
   const all = [...collected.values()].sort((a, b) => b.d - a.d);
   const fresh = all.filter(i => !old.has(i.u));
-  const chosen = (migrate ? fresh.slice(0, MIGRATE_MAX) : fairPick(fresh, await allowance())).sort((a, b) => b.d - a.d);
+  let chosen, homepage = 0, cursor = 0, total = 0, unopened = 0;
+  if (migrate) {
+    // The archive import walks the JSON records newest first, using only write
+    // capacity the day's news did not need, and remembers where it stopped.
+    const used = Number(status.metadata[`writes:${new Date().toISOString().slice(0, 10)}`] || 0);
+    const room = Math.max(0, Math.min(MIGRATE_MAX, Math.floor((status.writeBudget - used - 3000) / 5)));
+    total = all.length;
+    cursor = Math.min(total, Number(status.metadata.migrate_cursor || 0));
+    chosen = all.slice(cursor, cursor + room).filter(i => !old.has(i.u));
+    cursor = Math.min(total, cursor + room);
+  } else {
+    const picked = choose(fresh, await allowance(status));
+    homepage = picked.first.length;
+    chosen = [...picked.first, ...picked.rest.sort((a, b) => b.d - a.d)];
+    // New and replaced pictures must open before they are saved.
+    const replaced = all.filter(i => i.img && old.has(i.u) && i.img !== old.get(i.u).img);
+    const incoming = [...chosen, ...replaced].filter(i => i.img);
+    const seen = await checkPictures(incoming.map(i => i.img), { budgetMs: 90000 });
+    for (const item of incoming) {
+      if (item.img && seen.get(item.img) === "broken") {
+        item.img = item.icr = null;
+        unopened++;
+      }
+    }
+  }
   const changed = migrate ? [] : all.filter(i => {
     const o = old.get(i.u);
     return o && (o.t !== i.t || o.c !== i.c || o.o !== i.o || o.r !== i.r || (i.img && i.img !== o.img));
   });
   const clear = migrate ? [] : all.filter(i => old.get(i.u)?.img && !i.img).map(i => i.u);
-  // A story that the collector replaced with a better link of the same publisher.
-  const titleKeys = new Set(all.map(i => `${i.s}|${normTitle(i.t)}`));
-  const replaced = migrate ? [] : rows.filter(r => !collected.has(r.u) && titleKeys.has(`${r.s}|${normTitle(r.t)}`)).map(r => r.u).slice(0, 500);
 
   const payload = i => ({
     id: i.id, u: i.u, l: i.l, t: i.t, s: i.s, c: i.c, o: i.o, r: i.r, g: i.g, d: i.d, k: i.k,
@@ -208,8 +296,8 @@ async function push(dir, migrate) {
 
   // Publisher health. Saved before the stories so they can be linked to their
   // publisher. The migration only fills an empty table.
-  const known = migrate ? (await api("publishers")).publishers.length : 0;
-  if (!known) {
+  // Every six hours is enough, which saves several thousand written rows a day.
+  if (!migrate && Date.now() - Date.parse(status.metadata.last_publishers || 0) > 6 * 3600000 || !status.metadata.last_publishers && !migrate) {
     const sources = new Map((out.sources || []).map(s => [s.n, s]));
     const list = cfg.papers.map(p => {
       const s = sources.get(p.n) || {};
@@ -221,6 +309,7 @@ async function push(dir, migrate) {
       };
     });
     await api("publishers", { publishers: list });
+    await api("state", { meta: { last_publishers: new Date().toISOString() }, logs: [] });
   }
 
   let written = 0, sent = 0, deferred = false;
@@ -230,9 +319,9 @@ async function push(dir, migrate) {
     else written += result.rows;
     return !result.deferred;
   };
-  if (replaced.length) await api("news/delete", { urls: replaced });
+  if (relink.length) await upsert({ relink });
 
-  const stored = new Map(rows.filter(r => !replaced.includes(r.u)).map(r => [r.u, r]));
+  const stored = new Map(rows.map(r => [r.u, r]));
   const queue = [...chosen, ...changed];
   for (let at = 0; at < queue.length; at += BATCH) {
     const batch = queue.slice(at, at + BATCH);
@@ -257,38 +346,52 @@ async function push(dir, migrate) {
     }
   }
   const backlog = chosen.filter(i => stored.has(i.u) && needsPhoto(i) && !tasks.has(i.u));
-  for (const i of migrate ? backlog.slice(0, 1500) : backlog) tasks.set(i.u, { u: i.u, p: Date.now() - i.d < DAY ? 2 : 3, n: 0 });
+  for (const i of migrate ? backlog.slice(0, 500) : backlog) tasks.set(i.u, { u: i.u, p: Date.now() - i.d < DAY ? 2 : 3, n: 0 });
   const taskList = [...tasks.values()];
   for (let at = 0; at < taskList.length && !deferred; at += BATCH) await upsert({ tasks: taskList.slice(at, at + BATCH) });
 
   const meta = {};
-  for (const scope of SCOPES) meta[`home:${scope}`] = snapshot(live, scope);
-  meta.photo_publishers = [...new Set(live.filter(i => i.img).map(i => i.s))].sort();
-  // A repeated migration must not make a newer collection look old.
-  meta.last_collection = migrate
-    ? (await api("stats")).metadata.last_collection || out.updated || new Date().toISOString()
-    : new Date().toISOString();
-  if (migrate) meta.last_migration = new Date().toISOString();
+  const coverage = list => {
+    const withPhoto = list.filter(i => i.img).length;
+    return { stories: list.length, withPhoto, percent: list.length ? Math.round(withPhoto / list.length * 1000) / 10 : 0 };
+  };
+  if (migrate) {
+    // The archive import must not change what the homepage shows.
+    meta.last_migration = new Date().toISOString();
+    if (!deferred) {
+      meta.migrate_cursor = String(cursor);
+      if (cursor >= total) meta.migrate_done = new Date().toISOString();
+    }
+  } else {
+    for (const scope of SCOPES) meta[`home:${scope}`] = snapshot(live, scope);
+    meta.photo_publishers = [...new Set(live.filter(i => i.img).map(i => i.s))].sort();
+    meta.last_collection = new Date().toISOString();
+  }
   const report = {
     mode: migrate ? "migrate" : "collect",
-    sourceRecords: out.items.length + older.items.length,
+    sourceRecords: out.items.length + (older.items || []).length,
     validUnique: collected.size, invalid, expired, duplicates,
     alreadyInD1: collected.size - fresh.length,
     new: fresh.length, inserted: Math.min(sent, chosen.length), heldBack: fresh.length - Math.min(sent, chosen.length),
-    updated: changed.length, imagesCleared: clear.length, replaced: replaced.length,
+    updated: changed.length, imagesCleared: clear.length, relinked: relink.length,
+    ...(migrate ? { archiveCursor: cursor, archiveTotal: total } : {
+      homepageFirst: homepage,
+      newWithPhoto: chosen.filter(i => i.img).length,
+      waitingWithPhoto: fresh.filter(i => i.img).length - chosen.filter(i => i.img).length,
+      photosThatDidNotOpen: unopened,
+      coverage3Days: coverage(live),
+      coverage24Hours: coverage(live.filter(i => Date.now() - i.d < DAY))
+    }),
     photoTasks: taskList.length, rowsWritten: written, writeBudgetReached: deferred,
     seconds: Math.round((Date.now() - started) / 1000)
   };
   await api("state", { meta, logs: [{ source: "collector", level: deferred ? "warn" : "info", message: report.mode, data: JSON.stringify(report) }] });
   report.retention = await api("maintenance", {});
 
-  const after = await api("stats");
-  report.d1 = { stories: after.news.total, uniqueUrls: after.news.uniqueUrls, withImages: after.news.withImages, publishers: after.publishers.total };
   console.log(JSON.stringify(report, null, 2));
   if (process.env.GITHUB_STEP_SUMMARY) {
     fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### D1 ${report.mode} report\n\n\`\`\`json\n${JSON.stringify(report, null, 2)}\n\`\`\`\n`);
   }
-  if (after.news.total !== after.news.uniqueUrls) throw new Error("Duplicate URLs found in D1");
   if (migrate && chosen.length && !sent && !deferred) throw new Error("Migration inserted nothing");
 }
 

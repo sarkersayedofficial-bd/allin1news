@@ -55,7 +55,7 @@ check((await get("/api/news?category=nope")).status === 400, "bad input rejected
 check((await get("/api/news/search?q=" + encodeURIComponent("'; DROP TABLE news;--"))).status === 200, "SQL in search is only text");
 check((await get("/api/news?limit=3")).body.items.length === 3, "data intact after injection attempt");
 
-for (const [method, path] of [["GET", "stats"], ["GET", "news/export"], ["GET", "images/tasks"], ["POST", "news/upsert"], ["POST", "news/delete"], ["POST", "images/update"], ["POST", "images/tasks"], ["POST", "maintenance"], ["POST", "state"], ["POST", "publishers"]]) {
+for (const [method, path] of [["GET", "stats"], ["GET", "news/export"], ["GET", "images/tasks"], ["POST", "news/upsert"], ["GET", "images/verify"], ["POST", "images/verified"], ["POST", "images/update"], ["POST", "images/tasks"], ["POST", "maintenance"], ["POST", "state"], ["POST", "publishers"]]) {
   const res = await get(`/api/internal/${path}`, { method, ...(method === "POST" ? { body: "{}" } : {}) });
   check(res.status === 401, `no token: ${method} ${path} refused`, `HTTP ${res.status}`);
 }
@@ -77,14 +77,12 @@ const again = await api("news/upsert", { items: [{ id: row.id + 1, u: row.u, l: 
 const after = await api("stats");
 check(after.news.total === stats.news.total, "sending a known story again adds nothing", `changes ${again.changes}`);
 
-// Retention: a test story older than 3 days is inserted and then cleaned away.
-const old = Date.now() - 4 * 86400000;
-const testId = Math.floor(old / 1000) * 1000000 + 7;
-await api("news/upsert", { items: [{ id: testId, u: "https://example.invalid/retention-test", l: "https://example.invalid/retention-test", t: "Retention test", s: "Retention test", c: "national", o: "intl", r: "global", g: "en", d: old }] });
-const before = await get(`/api/news/${testId}?check=1`);
-const cleaned = await api("maintenance", {});
-const gone = await get(`/api/news/${testId}?check=2`);
-check(before.status === 200 && gone.status === 404 && cleaned.expiredStories >= 1, "retention removes stories older than 3 days", `${cleaned.expiredStories} removed`);
+// Maintenance must never delete a story.
+const cleaned = await api("maintenance", { force: true });
+const kept = await api("stats");
+check(kept.news.total >= stats.news.total && cleaned.expiredStories === 0, "maintenance deletes no story", `${stats.news.total} -> ${kept.news.total}`);
+const checkable = await api("images/verify?limit=5");
+check(checkable.items.length > 0, "photo check queue answers", `${checkable.items.length} photos`);
 console.log("STATS " + JSON.stringify(after));
 
 if (failures) {

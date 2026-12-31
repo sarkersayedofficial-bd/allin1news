@@ -1,15 +1,12 @@
 name: D1 migration
 
-# Imports docs/data/*.json into the D1 database. Safe to run again: stories that
-# are already in D1 are skipped. Nothing is committed to the repository.
+# Imports docs/data/*.json into the D1 database, a part each night, using only
+# write capacity the day's news did not need. It remembers where it stopped and
+# does nothing once every record has been looked at. Nothing is committed.
 on:
-  push:
-    branches: [main]
-    paths: [.github/workflows/d1-migrate.yml]
   workflow_dispatch:
-  # One-off top-up after the D1 daily write allowance resets (00:00 UTC).
   schedule:
-    - cron: "30 0 31 12 *"
+    - cron: "30 23 * * *" # just before the D1 daily allowance resets (00:00 UTC)
 
 permissions:
   contents: read
@@ -32,8 +29,6 @@ jobs:
 
       - name: Import the JSON data into D1
         env:
-          # The first import (12,000 newest stories) ran on 30 Dec. The scheduled
-          # top-up adds 5,000 more without crowding out the day's fresh news.
-          MIGRATE_MAX: ${{ github.event_name == 'schedule' && '5000' || '0' }}
+          MIGRATE_MAX: "4000"
         run: node scripts/sync.mjs migrate docs/data
 
