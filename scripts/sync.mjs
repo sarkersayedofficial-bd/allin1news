@@ -111,6 +111,9 @@ function fairPick(list, limit) {
 // every country and category, then other stories with photos, then a small share
 // without. Stories without a photo stay waiting and are not lost.
 function choose(fresh, limit) {
+  // Places kept for stories without a photo, even when the run is small.
+  const kept = Math.min(fresh.filter(i => !i.img).length, Math.max(3, Math.floor(limit * (1 - PHOTO_SHARE))));
+  const forPhotos = limit - kept;
   const sections = new Map();
   const first = [];
   for (const item of fresh) {
@@ -121,10 +124,10 @@ function choose(fresh, limit) {
       sections.set(key, rank + 1);
       if (rank < SECTION_CARDS) top = true;
     }
-    if (top && first.length < limit) first.push(item);
+    if (top && first.length < forPhotos) first.push(item);
   }
   const taken = new Set(first);
-  const pictured = fairPick(fresh.filter(i => i.img && !taken.has(i)), limit - first.length);
+  const pictured = fairPick(fresh.filter(i => i.img && !taken.has(i)), forPhotos - first.length);
   const withPhoto = first.length + pictured.length;
   const room = Math.min(limit - withPhoto, Math.max(3, Math.floor(withPhoto * (1 - PHOTO_SHARE) / PHOTO_SHARE)));
   const others = fairPick(fresh.filter(i => !i.img), room);
@@ -266,8 +269,11 @@ async function push(dir, migrate) {
     const room = Math.max(0, Math.min(MIGRATE_MAX, Math.floor((status.writeBudget - used - 3000) / 5)));
     total = all.length;
     cursor = Math.min(total, Number(status.metadata.migrate_cursor || 0));
-    chosen = all.slice(cursor, cursor + room).filter(i => !old.has(i.u));
-    cursor = Math.min(total, cursor + room);
+    chosen = [];
+    while (cursor < total && chosen.length < room) {
+      if (!old.has(all[cursor].u)) chosen.push(all[cursor]);
+      cursor++;
+    }
   } else {
     const picked = choose(fresh, await allowance(status));
     homepage = picked.first.length;
