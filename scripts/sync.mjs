@@ -211,14 +211,15 @@ async function push(dir, migrate) {
     });
   }
 
-  // The same article that was first known only through a Google News link is
-  // updated in place with the publisher's own link. Nothing is deleted.
+  // An article whose address changed (a Google News link replaced by the
+  // publisher's own, or a new slug within a few hours) is updated in place.
+  // Nothing is deleted and no second copy is added.
   const relink = [];
   if (!migrate) {
     const own = new Map([...collected.values()].filter(i => !old.has(i.u) && !isGoogle(i.u)).map(i => [`${i.s}|${normTitle(i.t)}`, i]));
     for (const row of rows) {
-      const match = isGoogle(row.u) && own.get(`${row.s}|${normTitle(row.t)}`);
-      if (!match || relink.length >= 300) continue;
+      const match = !collected.has(row.u) && own.get(`${row.s}|${normTitle(row.t)}`);
+      if (!match || relink.length >= 300 || !(isGoogle(row.u) || Math.abs(match.d - row.d) < 6 * 3600000)) continue;
       own.delete(`${row.s}|${normTitle(row.t)}`);
       relink.push({ from: row.u, to: match.u, link: match.l });
       old.delete(row.u);
@@ -270,9 +271,10 @@ async function push(dir, migrate) {
     total = all.length;
     cursor = Math.min(total, Number(status.metadata.migrate_cursor || 0));
     chosen = [];
+    const titles = new Set(rows.map(r => `${r.s}|${normTitle(r.t)}`));
     while (cursor < total && chosen.length < room) {
-      if (!old.has(all[cursor].u)) chosen.push(all[cursor]);
-      cursor++;
+      const item = all[cursor++];
+      if (!old.has(item.u) && !titles.has(`${item.s}|${normTitle(item.t)}`)) chosen.push(item);
     }
   } else {
     const picked = choose(fresh, await allowance(status));
